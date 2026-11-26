@@ -105,7 +105,7 @@
             </span>
           </div>
           <p class="text-xs text-slate-400 truncate">
-            Transcripción con Google IA, grilla comercial, devolución al asesor y sincronización de equipo
+            Transcripción con Google IA, grilla comercial, devolución al asesor y respaldo de auditorías
           </p>
         </div>
       </div>
@@ -195,7 +195,7 @@
                 <p class="text-xs sm:text-sm font-medium text-slate-200">
                   Arrastrá el audio de la llamada o <span class="text-gold-400 underline">buscalo en tu PC</span>
                 </p>
-                <p class="text-[11px] text-slate-400">MP3, WAV, OGG, M4A, WEBM</p>
+                <p class="text-[11px] text-slate-400">MP3, WAV, OGG, M4A, WEBM (hasta 18 MB)</p>
                 <p id="loadedAudioLabel" class="text-xs font-mono text-emerald-300 mt-1 hidden"></p>
               </div>
             </div>
@@ -511,9 +511,16 @@
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-navy-700 pb-4">
           <div>
             <h2 class="text-lg font-bold text-white">Historial Compartido de Auditorías</h2>
-            <p class="text-xs text-slate-400">Consultá, filtrá o exportá las auditorías registradas por el equipo.</p>
+            <p class="text-xs text-slate-400">Consultá, filtrá, respaldá o exportá las auditorías registradas por el equipo.</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="exportAuditsJson()" class="px-3 py-2 rounded-xl bg-navy-800 hover:bg-navy-700 text-gold-300 border border-gold-500/30 text-xs font-medium">
+              Exportar JSON
+            </button>
+            <label class="px-3 py-2 rounded-xl bg-navy-800 hover:bg-navy-700 text-slate-200 border border-navy-600 text-xs font-medium cursor-pointer">
+              Importar JSON
+              <input type="file" accept=".json,application/json" onchange="importAuditsJson(event)" class="hidden" />
+            </label>
             <select id="filterSupervisorSelect" onchange="renderHistoryTable()" class="rounded-xl bg-navy-900 border border-navy-600 px-3 py-2 text-xs text-white focus:border-gold-500 focus:outline-none">
               <option value="">Todos los supervisores</option>
             </select>
@@ -699,16 +706,35 @@
       ]
     };
 
-    const TYPIFICATIONS_LIST = [
-      "Venta Efectiva — Seguro Integral",
-      "Venta Efectiva — Protección Personal",
-      "No Venta — Sin Interés",
-      "No Venta — Motivo Económico / Cuota",
-      "No Venta — Ya Posee Cobertura",
-      "No Venta — No Califica / Rechazo de Validación",
-      "Reprogramar Contacto / Llamar Luego",
-      "Teléfono Inexistente / No Contesta / Casilla"
+    const RAW_TYPIFICATIONS = [
+      { grupo: "Contacto Efectivo · Contacto Útil Negativo", nombre: "CLIENTE NEGATIVO" },
+      { grupo: "Contacto Efectivo · Contacto Útil Negativo", nombre: "DESEMPLEADO / PROBLEMAS ECONOMICOS" },
+      { grupo: "Contacto Efectivo · Contacto Útil Negativo", nombre: "LE PARECE CARO" },
+      { grupo: "Contacto Efectivo · Contacto Útil Negativo", nombre: "NO DESEA BRINDAR DATOS POR TEL" },
+      { grupo: "Contacto Efectivo · Contacto Útil Negativo", nombre: "NO LE INTERESA CAMBIAR SU COMPAÑIA" },
+      { grupo: "Contacto Efectivo · Contacto Útil Negativo", nombre: "NO LE PARECE UTIL EL BENEFICIO" },
+      { grupo: "Contacto Efectivo · Contacto Útil Negativo", nombre: "VENTA REVERTIDA - NO USAR" },
+      { grupo: "Contacto Efectivo · Contacto Útil Positivo", nombre: "VENTA" },
+      { grupo: "Contacto Efectivo · Contacto Útil Positivo", nombre: "CORRECCION DE VENTA - NO USAR" },
+      { grupo: "Contacto No Efectivo · Contacto No Útil", nombre: "ANULACION DE VENTA - NO USAR" },
+      { grupo: "Contacto No Efectivo · Contacto No Útil", nombre: "CLIENTE CORTA COMUNICACIÓN" },
+      { grupo: "Contacto No Efectivo · Contacto No Útil", nombre: "CONTACTO CERRADO / NO SE COMPRUEBA DATO TITULAR BASE" },
+      { grupo: "Contacto No Efectivo · Contacto No Útil", nombre: "CORRECCION MALA VENTA - NO USAR" },
+      { grupo: "Contacto No Efectivo · Contacto No Útil", nombre: "DATO DUPLICADO" },
+      { grupo: "Contacto No Efectivo · Contacto No Útil", nombre: "FALLECIÓ" },
+      { grupo: "Contacto No Efectivo · Contacto No Útil", nombre: "ILOCALIZABLE" },
+      { grupo: "Contacto No Efectivo · Contacto No Útil", nombre: "LISTA ROBINSON" },
+      { grupo: "Contacto No Efectivo · Contacto No Útil", nombre: "NO CALIFICA" },
+      { grupo: "Contacto No Efectivo · Contacto No Útil", nombre: "NO CORRESP A ABONADO EN SERVIC" },
+      { grupo: "Contacto No Efectivo · Contacto No Útil", nombre: "NO SE DIO CON CONTACTO VALIDO" },
+      { grupo: "Contacto No Efectivo · Contacto No Útil", nombre: "NUMERO EQUIVOCADO - NO USAR" },
+      { grupo: "Contacto No Efectivo · Contacto No Útil", nombre: "PROBLEMAS CON ENTIDAD" },
+      { grupo: "Contacto No Efectivo · Contacto No Útil", nombre: "SE MUDÓ/ NO DAN DATOS" },
+      { grupo: "Contacto No Efectivo · Contacto No Útil", nombre: "TARJETA INACTIVA" },
+      { grupo: "Contacto No Efectivo · Contacto No Útil", nombre: "TEL ERRONEO" }
     ];
+
+    const TYPIFICATIONS_LIST = RAW_TYPIFICATIONS.filter(t => !/NO USAR/i.test(t.nombre));
 
     const STORAGE_KEYS = {
       ACTIVE_SUP: "calidad_gsnx_active_sup_v2",
@@ -875,10 +901,18 @@
 
     function initTypificationsDropdown() {
       const sel = document.getElementById("f_tipificacion");
-      TYPIFICATIONS_LIST.forEach(t => {
-        if (!t.toUpperCase().includes("NO USAR")) {
-          sel.add(new Option(t, t));
-        }
+      sel.innerHTML = `<option value="">-- Seleccionar tipificación --</option>`;
+
+      const groups = [...new Set(TYPIFICATIONS_LIST.map(t => t.grupo))];
+      groups.forEach(groupName => {
+        const optGroup = document.createElement("optgroup");
+        optGroup.label = groupName;
+        TYPIFICATIONS_LIST
+          .filter(t => t.grupo === groupName)
+          .forEach(item => {
+            optGroup.appendChild(new Option(item.nombre, item.nombre));
+          });
+        sel.appendChild(optGroup);
       });
     }
 
@@ -936,7 +970,35 @@
       ta.focus();
     }
 
-    async function callGeminiWithTextOrAudio(promptText, includeAudio = false, retries = 2) {
+    function getAudioMimeType(file) {
+      if (file.type && file.type.startsWith("audio/")) return file.type;
+      const ext = (file.name.split(".").pop() || "").toLowerCase();
+      const map = {
+        mp3: "audio/mp3",
+        wav: "audio/wav",
+        ogg: "audio/ogg",
+        m4a: "audio/mp4",
+        webm: "audio/webm"
+      };
+      return map[ext] || "audio/mp3";
+    }
+
+    function setAiButtonsBusy(isBusy, labelText = "") {
+      const btn1 = document.getElementById("transcribeOnlyBtn");
+      const btn2 = document.getElementById("autofillGridBtn");
+      const statusEl = document.getElementById("aiEngineStatus");
+
+      [btn1, btn2].forEach(btn => {
+        if (!btn) return;
+        btn.disabled = isBusy;
+        btn.classList.toggle("opacity-50", isBusy);
+        btn.classList.toggle("cursor-not-allowed", isBusy);
+      });
+
+      if (labelText) statusEl.textContent = labelText;
+    }
+
+    async function callGeminiWithTextOrAudio(promptText, includeAudio = false, retries = 1) {
       const apiKey = (appState.geminiApiKey || DEFAULT_GEMINI_API_KEY).trim();
       if (!apiKey) {
         throw new Error("No hay una API Key configurada.");
@@ -945,15 +1007,21 @@
       const parts = [{ text: promptText }];
 
       if (includeAudio && appState.audioFile) {
+        const maxBytes = 18 * 1024 * 1024;
+        if (appState.audioFile.size > maxBytes) {
+          throw new Error("El audio pesa más de 18 MB. Recortalo o comprimilo antes de subirlo.");
+        }
+
         const base64Audio = await new Promise((resolve, reject) => {
           const reader = new FileReader();
           reader.onload = () => resolve(String(reader.result).split(",")[1]);
-          reader.onerror = reject;
+          reader.onerror = () => reject(new Error("No se pudo leer el archivo de audio."));
           reader.readAsDataURL(appState.audioFile);
         });
+
         parts.push({
           inlineData: {
-            mimeType: appState.audioFile.type || "audio/mp3",
+            mimeType: getAudioMimeType(appState.audioFile),
             data: base64Audio
           }
         });
@@ -962,60 +1030,76 @@
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
       for (let attempt = 0; attempt <= retries; attempt++) {
-        const resp = await fetch(url, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ contents: [{ parts }] })
-        });
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 60000);
 
-        const data = await resp.json().catch(() => ({}));
-        if (resp.ok) {
-          return data?.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("\n").trim() || "";
-        }
+        try {
+          const resp = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            signal: controller.signal,
+            body: JSON.stringify({ contents: [{ parts }] })
+          });
 
-        const msg = data?.error?.message || `Error HTTP ${resp.status}`;
-        const isTransient = resp.status === 429 || resp.status === 503 || /high demand|unavailable|overloaded/i.test(msg);
-        if (isTransient && attempt < retries) {
-          await new Promise(r => setTimeout(r, 1500 * (attempt + 1)));
-          continue;
+          clearTimeout(timeoutId);
+          const data = await resp.json().catch(() => ({}));
+
+          if (resp.ok) {
+            const textOut = data?.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("\n").trim();
+            if (!textOut) throw new Error("La IA devolvió una respuesta vacía.");
+            return textOut;
+          }
+
+          const msg = data?.error?.message || `Error HTTP ${resp.status}`;
+          const isTransient = resp.status === 429 || resp.status === 503 || /high demand|unavailable|overloaded/i.test(msg);
+          if (isTransient && attempt < retries) {
+            await new Promise(r => setTimeout(r, 2000));
+            continue;
+          }
+          throw new Error(msg);
+        } catch (err) {
+          clearTimeout(timeoutId);
+          if (err.name === "AbortError") {
+            throw new Error("Tiempo de espera agotado (60s). Reintentá en unos segundos.");
+          }
+          throw err;
         }
-        throw new Error(msg);
       }
       return "";
     }
 
     async function transcribeAudioWithAI() {
-      const statusEl = document.getElementById("aiEngineStatus");
       if (!appState.audioFile) {
         showToast("Primero adjuntá un archivo de audio de la llamada.", "error");
         return;
       }
-      statusEl.textContent = "Transcribiendo...";
+      setAiButtonsBusy(true, "Subiendo y transcribiendo...");
       try {
         const transcript = await callGeminiWithTextOrAudio(
           "Transcribí esta llamada comercial en español argentino identificando Asesor y Cliente si es posible. Si hay partes inaudibles marcá [inaudible].",
           true
         );
         document.getElementById("transcriptTextarea").value = transcript;
-        statusEl.textContent = "Transcripción lista";
+        setAiButtonsBusy(false, "Transcripción lista");
         showToast("Audio transcripto con Google IA.", "success");
       } catch (err) {
-        statusEl.textContent = "Error de IA";
+        setAiButtonsBusy(false, "Error de IA");
         showToast(`Error al transcribir: ${err.message}`, "error");
       }
     }
 
     async function autofillGridWithAI() {
-      const statusEl = document.getElementById("aiEngineStatus");
       const transcript = document.getElementById("transcriptTextarea").value.trim();
       if (!transcript && !appState.audioFile) {
         showToast("Cargá una transcripción o un audio antes de autocompletar la grilla.", "error");
         return;
       }
-      statusEl.textContent = "Analizando grilla...";
+      setAiButtonsBusy(true, "Analizando grilla...");
       try {
+        const validTips = TYPIFICATIONS_LIST.map(t => t.nombre).join(" | ");
         const prompt = `Analizá esta llamada comercial y devolvé ÚNICAMENTE un JSON válido (sin markdown) con las claves:
 {"venta":"SI|NO","flow":"SI|NO","obsFlow":"...","frasesLegales":"SI|NO|NO APLICA","obsLegal":"...","malaExperiencia":"No es mala experiencia|Venta engañosa|Venta impuesta","tipifCorrecta":"SI|NO","tipificacion":"...","obsMejora":"..."}
+Para "tipificacion", elegí exactamente una de estas opciones vigentes: ${validTips}.
 Transcripción o contexto:
 ${transcript || "Evaluar a partir del audio adjunto."}`;
 
@@ -1032,16 +1116,16 @@ ${transcript || "Evaluar a partir del audio adjunto."}`;
         if (parsed.tipifCorrecta) document.getElementById("f_tipifCorrecta").value = parsed.tipifCorrecta;
         if (parsed.tipificacion) {
           const tipSel = document.getElementById("f_tipificacion");
-          const match = Array.from(tipSel.options).find(o => o.value.toLowerCase().includes(String(parsed.tipificacion).toLowerCase()));
+          const match = Array.from(tipSel.options).find(o => o.value.toLowerCase() === String(parsed.tipificacion).toLowerCase() || o.value.toLowerCase().includes(String(parsed.tipificacion).toLowerCase()));
           if (match) tipSel.value = match.value;
         }
         if (parsed.obsMejora) document.getElementById("f_obsMejora").value = parsed.obsMejora;
 
         recalculateAuditScore();
-        statusEl.textContent = "Grilla autocompletada";
+        setAiButtonsBusy(false, "Grilla autocompletada");
         showToast("Grilla completada por Google IA. Revisá y ajustá si hace falta.", "success");
       } catch (err) {
-        statusEl.textContent = "Error de análisis";
+        setAiButtonsBusy(false, "Error de análisis");
         showToast(`No se pudo autocompletar: ${err.message}`, "error");
       }
     }
@@ -1103,7 +1187,7 @@ ${transcript || "Evaluar a partir del audio adjunto."}`;
         document.getElementById("f_obsLegal").value = "Leyó y validó datos, envío por mail, alta y débito en tarjeta.";
         document.getElementById("f_malaExperiencia").value = "No es mala experiencia";
         document.getElementById("f_tipifCorrecta").value = "SI";
-        document.getElementById("f_tipificacion").value = "Venta Efectiva — Seguro Integral";
+        document.getElementById("f_tipificacion").value = "VENTA";
         document.getElementById("f_obsMejora").value = "Mantener el cierre claro y reforzar beneficios adicionales en renovaciones.";
       } else if (type === "venta_enganosa") {
         document.getElementById("f_telefono").value = "11 44448822";
@@ -1114,7 +1198,7 @@ ${transcript || "Evaluar a partir del audio adjunto."}`;
         document.getElementById("f_obsLegal").value = "No quedó clara la validación del débito automático.";
         document.getElementById("f_malaExperiencia").value = "Venta engañosa";
         document.getElementById("f_tipifCorrecta").value = "SI";
-        document.getElementById("f_tipificacion").value = "Venta Efectiva — Protección Personal";
+        document.getElementById("f_tipificacion").value = "VENTA";
         document.getElementById("f_obsMejora").value = "Asegurar siempre la confirmación explícita de condiciones y débito antes de cerrar.";
       } else if (type === "no_venta") {
         document.getElementById("f_telefono").value = "261 7788990";
@@ -1124,7 +1208,7 @@ ${transcript || "Evaluar a partir del audio adjunto."}`;
         document.getElementById("f_frasesLegales").value = "NO APLICA";
         document.getElementById("f_malaExperiencia").value = "No es mala experiencia";
         document.getElementById("f_tipifCorrecta").value = "SI";
-        document.getElementById("f_tipificacion").value = "No Venta — Motivo Económico / Cuota";
+        document.getElementById("f_tipificacion").value = "LE PARECE CARO";
         document.getElementById("f_obsMejora").value = "Trabajar rebatimiento de objeciones con beneficios concretos de la cobertura.";
       }
       recalculateAuditScore();
@@ -1165,7 +1249,7 @@ ${transcript || "Evaluar a partir del audio adjunto."}`;
       appState.localAudits.unshift(record);
       persistLocalAudits();
       refreshAllViews();
-      showToast("Auditoría guardada correctamente.", "success");
+      showToast("Auditoría guardada en el historial.", "success");
     }
 
     function deleteAuditRecord(id) {
@@ -1173,6 +1257,44 @@ ${transcript || "Evaluar a partir del audio adjunto."}`;
       persistLocalAudits();
       refreshAllViews();
       showToast("Auditoría eliminada.", "info");
+    }
+
+    function exportAuditsJson() {
+      const payload = JSON.stringify({
+        exportedAt: new Date().toISOString(),
+        audits: appState.localAudits
+      }, null, 2);
+      const blob = new Blob([payload], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `respaldo-auditorias-gsnx-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Respaldo JSON descargado.", "success");
+    }
+
+    function importAuditsJson(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result));
+          const list = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.audits) ? parsed.audits : []);
+          if (!list.length) throw new Error("El archivo no contiene auditorías.");
+          const existingIds = new Set(appState.localAudits.map(x => x.id));
+          const merged = [...list.filter(x => !existingIds.has(x.id)), ...appState.localAudits];
+          appState.localAudits = merged;
+          persistLocalAudits();
+          refreshAllViews();
+          showToast(`Se importaron ${list.length} auditorías.`, "success");
+        } catch (err) {
+          showToast(`Error al importar JSON: ${err.message}`, "error");
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = "";
     }
 
     function renderHistoryTable() {
