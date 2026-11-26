@@ -105,7 +105,7 @@
             </span>
           </div>
           <p class="text-xs text-slate-400 truncate">
-            Transcripción con Google IA, grilla comercial, devolución al asesor y sincronización local/compartida
+            Transcripción con Google IA, grilla comercial, devolución al asesor y sincronización de equipo
           </p>
         </div>
       </div>
@@ -120,7 +120,7 @@
 
         <div id="firestoreStatusBadge" class="text-xs font-mono px-3 py-1.5 rounded-xl bg-navy-800 border border-navy-600 text-emerald-300 flex items-center gap-2">
           <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-          <span>Sincronización activa</span>
+          <span>Listo · Gemini 3.8 Flash</span>
         </div>
 
         <button id="openApiKeyModalBtn" type="button" class="px-3 py-2 rounded-xl bg-navy-800 hover:bg-navy-700 text-gold-400 border border-gold-500/30 text-xs font-medium transition flex items-center gap-1.5">
@@ -324,13 +324,16 @@
                 <label for="f_asesor" class="text-xs font-semibold text-gold-400">
                   Asesor auditado (Nómina GsNx)
                 </label>
-                <div class="flex items-center gap-2">
+                <div class="flex items-center gap-2 flex-wrap">
                   <label class="inline-flex items-center gap-1.5 text-xs text-slate-300 cursor-pointer">
                     <input id="onlyMyTeamCheckbox" type="checkbox" onchange="refreshAdvisorDropdown()" class="rounded border-navy-600 bg-navy-800 text-gold-500 focus:ring-gold-500" />
-                    <span>Solo mi equipo</span>
+                    <span>Solo equipo del supervisor</span>
                   </label>
                   <button type="button" onclick="toggleQuickAddAdvisor()" class="text-[11px] font-medium px-2.5 py-1 rounded-lg bg-navy-800 hover:bg-navy-700 text-gold-300 border border-gold-500/30">
                     + Nuevo asesor
+                  </button>
+                  <button type="button" onclick="restoreDefaultRoster()" class="text-[11px] font-medium px-2.5 py-1 rounded-lg bg-navy-800 hover:bg-navy-700 text-slate-300 border border-navy-600">
+                    Restaurar nómina
                   </button>
                 </div>
               </div>
@@ -547,7 +550,7 @@
         <button type="button" onclick="closeApiKeyModal()" class="text-slate-400 hover:text-white text-lg leading-none">&times;</button>
       </div>
       <p class="text-xs text-slate-400 leading-relaxed">
-        La aplicación ya viene preconfigurada con la clave por defecto para todo el equipo. Si querés probar otra clave en este navegador, pegala acá y guardá.
+        La aplicación ya viene asociada con la API Key por defecto para el equipo. Si querés probar otra clave en este navegador, pegala acá y guardá.
       </p>
       <div>
         <label for="geminiKeyInput" class="block text-xs font-semibold text-slate-300 mb-1">API Key</label>
@@ -586,45 +589,114 @@
 
   <script>
     const DEFAULT_GEMINI_API_KEY = "AQ.Ab8RN6IjkfnI2oUFL2sIi0EPlD84TzHz5eFIObsCMSk8jELqHA";
+    const GEMINI_MODEL = "gemini-3.8-flash";
 
     const SUPERVISORS_LIST = [
-      "Lucas Taborda",
-      "Agustina Olmedo",
-      "Claudia Cabanillas",
-      "Ezequiel Mondino",
-      "Supervisión GsNx"
+      "Diaz, Carolina Soledad",
+      "Mondino, Ezequiel",
+      "Olmedo, Agustin",
+      "Roque, Joaquin",
+      "Taborda Vega, Lucas Matias"
     ];
 
     const DEFAULT_ROSTER = {
-      "Lucas Taborda": [
-        "Belén Oviedo",
-        "Armando Riba",
-        "Belén Altamirano",
-        "Ayelén Fernández",
-        "Patricia Del Mármol",
-        "Fabiola Cabrera",
-        "Estela Fernández",
-        "Ignacio Bau",
-        "Valentina Suárez",
-        "Mariana Juri",
-        "Keila Villani",
-        "María Florencia Módica",
-        "Ana Maribel Montiel",
-        "Laura Ponce",
-        "Vanesa Andrada",
-        "María Belén Roble",
-        "Vanesa Herrera",
-        "Gabriel Poblet",
-        "Uma Zamora",
-        "Milagros Cáceres",
-        "Candela Rodríguez",
-        "Florencia Ariadna Cabrera",
-        "Eimy Morley"
+      "Diaz, Carolina Soledad": [
+        "Claudia Graciela Montenegro",
+        "Guillermo Cabrera",
+        "Irina Cura",
+        "Josefina Ortiz Romero",
+        "Laura Alvarez",
+        "Maria Florencia Vivas",
+        "Maria Noe Bilbao",
+        "Martina Azcarate",
+        "Nahir Oriana Bordon",
+        "Patricia Soledad Pino",
+        "Erica Silvina Barros",
+        "Maria Guadalupe Ontivero",
+        "Mirian Mabel Araya",
+        "Elisa Janet Leiva",
+        "Julieta Curcho",
+        "Jesica Melanie Robles",
+        "Sofia Santucho Leiva",
+        "Santiago Gomez",
+        "Veronica Cabutto",
+        "Maximo Lautaro Suarez"
       ],
-      "Agustina Olmedo": ["Asesor Equipo Agustina 1", "Asesor Equipo Agustina 2"],
-      "Claudia Cabanillas": ["Asesor Equipo Claudia 1", "Asesor Equipo Claudia 2"],
-      "Ezequiel Mondino": ["Asesor Equipo Ezequiel 1", "Asesor Equipo Ezequiel 2"],
-      "Supervisión GsNx": ["Asesor General 1", "Asesor General 2"]
+      "Mondino, Ezequiel": [
+        "Cesar Manuel Coronado Fababa",
+        "Maricel Campos",
+        "Marina Sabbadin Cabrera",
+        "Barbara Del Carmen Huerta Acosta",
+        "Cynthia Del Carmen Rodriguez",
+        "Gisela Yamila Oyola",
+        "Gloria Beatriz Aguero",
+        "Lourdes Alejandra Ceballos",
+        "Mariela Gallardo",
+        "Nuncia Romina Liguori",
+        "Tania Valentina Foncea",
+        "Moira Caro",
+        "Erwin Darvis",
+        "Valentina Macedo",
+        "Andrea Camila Morales",
+        "Carla Videla",
+        "Nadia Mercado",
+        "David Eduardo Oyola"
+      ],
+      "Olmedo, Agustin": [
+        "Joseph Alexandre Ivanoff",
+        "Maria Florencia Toledo",
+        "Brenda Atencio",
+        "Celeste Eliana D'Amico",
+        "Debora Daniela Castillo",
+        "Freddy Alejandro Nieto Cardenas",
+        "Joaquin Alejandro Lucero",
+        "Leticia Joan",
+        "Silvia Alonso",
+        "Veronica Juarez",
+        "Yohana Romina Ferreyra",
+        "Monica Leguizamon",
+        "Debora Guzman",
+        "Ignacio Ferreyra",
+        "Carolina Andrea Toledo"
+      ],
+      "Roque, Joaquin": [
+        "Susana España",
+        "Angel Carrizo",
+        "Aldana Vanina Cordoba",
+        "Julieta Estefania Farias",
+        "Belen Micaela Urquiza",
+        "Daniela Soledad Amador",
+        "Lucia Valentina Suarez Papalini",
+        "Luz Nerina Garcia",
+        "Romina Belen Zapata",
+        "Nahuel Santos Rodriguez",
+        "Valeria Vanesa Celiz",
+        "Agustin Ochoa",
+        "Agostina Leguizamon",
+        "Giovanni Bassi Sanchez",
+        "Ignacio Hermann Iribas",
+        "Axel Brandon Calderon"
+      ],
+      "Taborda Vega, Lucas Matias": [
+        "Laura Ponce",
+        "Maria Belen Roble",
+        "Vanesa Andrada",
+        "Vanesa Elizabeth Herrera",
+        "Keila Yanet Villani Samaniego",
+        "Maria Florencia Modica",
+        "Armando Raul Riba",
+        "Ayelen Fernanda Funes",
+        "Estela Mary Gonzalez Fernandez",
+        "Fabiola Edith Cabrera",
+        "Ignacio Bau",
+        "Maria Belén Altamirano",
+        "Maria Belén Oviedo",
+        "Patricia Alejandra Delmarmol",
+        "Valentina Suarez",
+        "Ana Maribel Montiel",
+        "Mariana Juri",
+        "Gabriel illanes"
+      ]
     };
 
     const TYPIFICATIONS_LIST = [
@@ -639,15 +711,15 @@
     ];
 
     const STORAGE_KEYS = {
-      ACTIVE_SUP: "calidad_gsnx_active_sup_v1",
-      GEMINI_KEY: "calidad_gsnx_gemini_key_v1",
-      SUP_QUOTA: "calidad_gsnx_sup_quota_v1",
-      CUSTOM_ROSTER: "calidad_gsnx_roster_v1",
-      LOCAL_AUDITS: "calidad_gsnx_audits_v1"
+      ACTIVE_SUP: "calidad_gsnx_active_sup_v2",
+      GEMINI_KEY: "calidad_gsnx_gemini_key_v2",
+      SUP_QUOTA: "calidad_gsnx_sup_quota_v2",
+      CUSTOM_ROSTER: "calidad_gsnx_roster_v2",
+      LOCAL_AUDITS: "calidad_gsnx_audits_v2"
     };
 
     const appState = {
-      activeSupervisor: SUPERVISORS_LIST[0],
+      activeSupervisor: "Taborda Vega, Lucas Matias",
       geminiApiKey: DEFAULT_GEMINI_API_KEY,
       supervisorQuota: 20,
       roster: JSON.parse(JSON.stringify(DEFAULT_ROSTER)),
@@ -666,7 +738,7 @@
       el.className = `pointer-events-auto border rounded-xl px-4 py-3 text-xs font-medium shadow-xl transition ${styles[type] || styles.info}`;
       el.textContent = message;
       container.appendChild(el);
-      setTimeout(() => el.remove(), 4000);
+      setTimeout(() => el.remove(), 4500);
     }
 
     function initTabs() {
@@ -700,16 +772,14 @@
       filterSel.innerHTML = `<option value="">Todos los supervisores</option>`;
 
       SUPERVISORS_LIST.forEach(sup => {
-        const opt1 = new Option(sup, sup);
-        const opt2 = new Option(sup, sup);
-        const opt3 = new Option(sup, sup);
-        headerSel.add(opt1);
-        formSel.add(opt2);
-        filterSel.add(opt3);
+        headerSel.add(new Option(sup, sup));
+        formSel.add(new Option(sup, sup));
+        filterSel.add(new Option(sup, sup));
       });
 
       headerSel.value = appState.activeSupervisor;
       formSel.value = appState.activeSupervisor;
+
       formSel.addEventListener("change", () => {
         appState.activeSupervisor = formSel.value;
         headerSel.value = formSel.value;
@@ -737,7 +807,7 @@
 
       const groups = onlyMine
         ? [appState.activeSupervisor]
-        : Object.keys(appState.roster);
+        : SUPERVISORS_LIST;
 
       groups.forEach(supName => {
         const members = (appState.roster[supName] || []).filter(name =>
@@ -745,7 +815,7 @@
         );
         if (!members.length) return;
         const optGroup = document.createElement("optgroup");
-        optGroup.label = supName;
+        optGroup.label = `${supName} (${members.length})`;
         members.forEach(advisor => {
           const opt = new Option(advisor, advisor);
           opt.dataset.supervisor = supName;
@@ -754,7 +824,7 @@
         select.appendChild(optGroup);
       });
 
-      if (currentVal) {
+      if (currentVal && Array.from(select.options).some(o => o.value === currentVal)) {
         select.value = currentVal;
       }
       updateAdvisorTeamBadge();
@@ -794,6 +864,13 @@
       document.getElementById("f_asesor").value = name;
       updateAdvisorTeamBadge();
       showToast(`Asesor "${name}" agregado a ${sup}.`, "success");
+    }
+
+    function restoreDefaultRoster() {
+      appState.roster = JSON.parse(JSON.stringify(DEFAULT_ROSTER));
+      persistLocalSettings();
+      refreshAdvisorDropdown();
+      showToast("Nómina oficial restaurada.", "success");
     }
 
     function initTypificationsDropdown() {
@@ -859,7 +936,7 @@
       ta.focus();
     }
 
-    async function callGeminiWithTextOrAudio(promptText, includeAudio = false) {
+    async function callGeminiWithTextOrAudio(promptText, includeAudio = false, retries = 2) {
       const apiKey = (appState.geminiApiKey || DEFAULT_GEMINI_API_KEY).trim();
       if (!apiKey) {
         throw new Error("No hay una API Key configurada.");
@@ -882,21 +959,29 @@
         });
       }
 
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
-      const resp = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ parts }]
-        })
-      });
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
-      const data = await resp.json();
-      if (!resp.ok) {
-        throw new Error(data?.error?.message || `Error HTTP ${resp.status}`);
+      for (let attempt = 0; attempt <= retries; attempt++) {
+        const resp = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ contents: [{ parts }] })
+        });
+
+        const data = await resp.json().catch(() => ({}));
+        if (resp.ok) {
+          return data?.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("\n").trim() || "";
+        }
+
+        const msg = data?.error?.message || `Error HTTP ${resp.status}`;
+        const isTransient = resp.status === 429 || resp.status === 503 || /high demand|unavailable|overloaded/i.test(msg);
+        if (isTransient && attempt < retries) {
+          await new Promise(r => setTimeout(r, 1500 * (attempt + 1)));
+          continue;
+        }
+        throw new Error(msg);
       }
-
-      return data?.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("\n").trim() || "";
+      return "";
     }
 
     async function transcribeAudioWithAI() {
@@ -1080,7 +1165,7 @@ ${transcript || "Evaluar a partir del audio adjunto."}`;
       appState.localAudits.unshift(record);
       persistLocalAudits();
       refreshAllViews();
-      showToast("Auditoría guardada en el historial compartido.", "success");
+      showToast("Auditoría guardada correctamente.", "success");
     }
 
     function deleteAuditRecord(id) {
@@ -1135,6 +1220,7 @@ ${transcript || "Evaluar a partir del audio adjunto."}`;
 
       grid.innerHTML = SUPERVISORS_LIST.map((sup, idx) => {
         const count = appState.localAudits.filter(a => a.supervisor === sup).length;
+        const rosterCount = (appState.roster[sup] || []).length;
         const basePts = count * 10;
         const bonusPts = count >= quota ? 20 : 0;
         const totalPts = basePts + bonusPts;
@@ -1143,7 +1229,7 @@ ${transcript || "Evaluar a partir del audio adjunto."}`;
         return `
           <div class="bg-navy-900/80 border border-navy-700 rounded-2xl p-4 space-y-3">
             <div class="flex items-center justify-between">
-              <span class="text-xs font-mono text-gold-400">#${idx + 1}</span>
+              <span class="text-xs font-mono text-gold-400">#${idx + 1} · ${rosterCount} agentes</span>
               <span class="text-xs font-mono px-2.5 py-0.5 rounded-full bg-gold-500/15 text-gold-300">${totalPts} pts</span>
             </div>
             <div>
