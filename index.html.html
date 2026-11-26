@@ -1,0 +1,2253 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calidad Interno GsNx — Auditoría de Llamadas & Monitoreos</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            abyss: '#0B132B',
+            navy: {
+              900: '#0B132B',
+              800: '#111D3B',
+              700: '#1C2541',
+              600: '#26345A',
+            },
+            gold: {
+              300: '#FFE082',
+              400: '#FFD166',
+              500: '#F5B700',
+              600: '#D49B00',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0B132B;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #26345A;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #F5B700;
+    }
+
+    .exec-card {
+      background: linear-gradient(155deg, rgba(17, 29, 59, 0.94), rgba(11, 19, 43, 0.98));
+      border: 1px solid rgba(245, 183, 0, 0.16);
+      box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.65);
+    }
+
+    .gold-ring {
+      box-shadow: 0 0 0 1px rgba(245, 183, 0, 0.35), 0 10px 28px -8px rgba(245, 183, 0, 0.22);
+    }
+
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #vendorExportPrintable, #vendorExportPrintable * {
+        visibility: visible;
+      }
+      #vendorExportPrintable {
+        position: fixed;
+        inset: 0;
+        background: #ffffff !important;
+        color: #0B132B !important;
+        padding: 24px !important;
+        z-index: 99999;
+      }
+    }
+  </style>
+</head>
+
+<body class="bg-abyss text-slate-100 font-sans min-h-screen antialiased selection:bg-gold-500/30 selection:text-gold-300">
+
+  <!-- Contenedor de notificaciones no bloqueantes -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full px-4 sm:px-0 pointer-events-none"></div>
+
+  <!-- Barra Superior Ejecutiva -->
+  <header class="sticky top-0 z-30 bg-navy-900/95 backdrop-blur-md border-b border-gold-500/20">
+    <div class="max-w-[1580px] mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3.5 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-gold-400 to-gold-600 text-abyss font-extrabold text-sm flex items-center justify-center shadow-lg shrink-0 tracking-tight">
+          GsNx
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-base sm:text-lg font-bold tracking-tight text-white truncate">
+              Calidad Interno GsNx
+            </h1>
+            <span class="text-[11px] font-mono uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-gold-500/15 text-gold-400 border border-gold-500/30">
+              Auditoría &amp; Monitoreos
+            </span>
+          </div>
+          <p class="text-xs text-slate-400 truncate">
+            Transcripción con Google IA, grilla comercial, devolución al asesor y sincronización Firestore
+          </p>
+        </div>
+      </div>
+
+      <!-- Controles de Supervisor Activo, Estado Firestore y API Key -->
+      <div class="flex items-center gap-2.5 flex-wrap w-full sm:w-auto justify-between sm:justify-end">
+        <div class="flex items-center gap-2 bg-navy-800 border border-navy-600 rounded-xl px-3 py-1.5">
+          <span class="text-[11px] uppercase tracking-wider text-gold-400 font-semibold">Supervisor:</span>
+          <select id="headerSupervisorSelect" class="bg-transparent text-xs sm:text-sm font-medium text-white focus:outline-none cursor-pointer">
+            <!-- Se completa desde JS con los 5 supervisores -->
+          </select>
+        </div>
+
+        <div id="firestoreStatusBadge" class="text-xs font-mono px-3 py-1.5 rounded-xl bg-navy-800 border border-navy-600 text-slate-300 flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+          <span>Conectando Firestore...</span>
+        </div>
+
+        <button id="openApiKeyModalBtn" type="button" class="px-3 py-2 rounded-xl bg-navy-800 hover:bg-navy-700 text-gold-400 border border-gold-500/30 text-xs font-medium transition flex items-center gap-1.5">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
+          </svg>
+          <span id="apiKeyStatusLabel">Google IA Key</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Navegación por Pestañas -->
+    <nav class="max-w-[1580px] mx-auto px-4 sm:px-6 lg:px-8 flex gap-2 overflow-x-auto border-t border-navy-700/80">
+      <button data-tab="auditoria" class="tab-btn active px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-gold-500 text-gold-400 whitespace-nowrap transition">
+        1. Nueva Auditoría &amp; Audio
+      </button>
+      <button data-tab="supervisores" class="tab-btn px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap transition">
+        2. Tablero de Supervisores y Cuotas
+      </button>
+      <button data-tab="historial" class="tab-btn px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap transition">
+        3. Historial Compartido (<span id="historyCountPill">0</span>)
+      </button>
+    </nav>
+  </header>
+
+  <!-- Contenido Principal -->
+  <main class="max-w-[1580px] mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- ===================================================================== -->
+    <!-- PESTAÑA 1: AUDIO, TRANSCRIPCIÓN Y GRILLA DE CALIDAD                   -->
+    <!-- ===================================================================== -->
+    <section id="tab-auditoria" class="tab-content space-y-6">
+
+      <!-- Barra de Utilidades Rápidas -->
+      <div class="exec-card rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2 flex-wrap">
+          <span class="text-xs font-semibold uppercase tracking-wider text-gold-400">Pruebas rápidas:</span>
+          <button type="button" onclick="loadDemoScenario('venta_ok')" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 transition">
+            Demo Venta OK (100/100)
+          </button>
+          <button type="button" onclick="loadDemoScenario('venta_enganosa')" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 transition">
+            Demo Venta con Desvío Legal
+          </button>
+          <button type="button" onclick="loadDemoScenario('no_venta')" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 transition">
+            Demo No Venta (Escala 60 pts)
+          </button>
+          <button type="button" onclick="resetAuditForm()" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-navy-700 hover:bg-navy-600 text-slate-300 border border-navy-600 transition">
+            Limpiar Formulario
+          </button>
+        </div>
+
+        <div class="text-xs text-slate-400">
+          Todos los campos son <span class="text-gold-400 font-medium">opcionales</span> y editables manualmente.
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- COLUMNA IZQUIERDA (5 cols): AUDIO + TRANSCRIPCIÓN + ACCIONES IA -->
+        <div class="lg:col-span-5 space-y-6">
+          <div class="exec-card rounded-2xl p-5 space-y-4">
+            <div class="flex items-center justify-between">
+              <h2 class="text-base font-bold text-white flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-gold-500"></span>
+                Audio &amp; Transcripción de la Llamada
+              </h2>
+              <span id="aiEngineStatus" class="text-xs font-mono text-slate-400">En espera</span>
+            </div>
+
+            <!-- Dropzone de Audio -->
+            <div id="audioDropZone" class="border-2 border-dashed border-navy-600 hover:border-gold-500/70 rounded-2xl p-4 text-center transition cursor-pointer bg-navy-900/70">
+              <input id="audioFileInput" type="file" accept=".mp3,.wav,.ogg,.m4a,.webm,audio/*" class="hidden" />
+              <div class="flex flex-col items-center gap-1.5">
+                <svg class="w-8 h-8 text-gold-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3" />
+                </svg>
+                <p class="text-xs sm:text-sm font-medium text-slate-200">
+                  Arrastrá el audio de la llamada o <span class="text-gold-400 underline">buscalo en tu PC</span>
+                </p>
+                <p class="text-[11px] text-slate-400">MP3, WAV, OGG, M4A, WEBM</p>
+                <p id="loadedAudioLabel" class="text-xs font-mono text-emerald-300 mt-1 hidden"></p>
+              </div>
+            </div>
+
+            <!-- Reproductor Integrado con Control de Velocidad -->
+            <div id="audioPlayerWrapper" class="hidden bg-navy-900 border border-navy-700 rounded-xl p-3 space-y-2.5">
+              <audio id="audioPlayer" controls class="w-full h-9"></audio>
+              <div class="flex items-center justify-between text-xs">
+                <span class="text-slate-400">Velocidad de escucha:</span>
+                <div class="flex items-center gap-1">
+                  <button type="button" onclick="setPlaybackRate(1, this)" class="speed-btn px-2 py-0.5 rounded bg-gold-500 text-abyss font-mono font-bold">1x</button>
+                  <button type="button" onclick="setPlaybackRate(1.25, this)" class="speed-btn px-2 py-0.5 rounded bg-navy-700 text-slate-300 hover:text-white font-mono">1.25x</button>
+                  <button type="button" onclick="setPlaybackRate(1.5, this)" class="speed-btn px-2 py-0.5 rounded bg-navy-700 text-slate-300 hover:text-white font-mono">1.5x</button>
+                  <button type="button" onclick="setPlaybackRate(2, this)" class="speed-btn px-2 py-0.5 rounded bg-navy-700 text-slate-300 hover:text-white font-mono">2x</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Dos botones separados: 1. Transcribir Audio / 2. Autocompletar Grilla -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <button id="transcribeOnlyBtn" type="button" onclick="transcribeAudioWithAI()" class="py-2.5 px-3.5 rounded-xl bg-navy-700 hover:bg-navy-600 text-gold-300 border border-gold-500/40 font-semibold text-xs sm:text-sm transition flex items-center justify-center gap-2">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z" />
+                </svg>
+                <span>1. Transcribir Audio con Google IA</span>
+              </button>
+
+              <button id="autofillGridBtn" type="button" onclick="autofillGridWithAI()" class="py-2.5 px-3.5 rounded-xl bg-gradient-to-r from-gold-500 to-gold-400 hover:from-gold-400 hover:to-gold-300 text-abyss font-bold text-xs sm:text-sm shadow-lg transition flex items-center justify-center gap-2">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                </svg>
+                <span>2. Autocompletar Grilla con IA</span>
+              </button>
+            </div>
+
+            <!-- Cuadro Editable de Transcripción -->
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between flex-wrap gap-1">
+                <label for="transcriptTextarea" class="text-xs font-semibold text-slate-300">
+                  Transcripción (editable a mano · Asesor / Cliente)
+                </label>
+                <div class="flex items-center gap-2 text-[11px] font-mono">
+                  <button type="button" onclick="appendTranscriptTag('[inaudible]')" class="text-gold-400 hover:underline">+ [inaudible]</button>
+                  <button type="button" onclick="appendTranscriptTag('[interrupción]')" class="text-gold-400 hover:underline">+ [interrupción]</button>
+                  <button type="button" onclick="appendTranscriptTag('[dato no identificable]')" class="text-gold-400 hover:underline">+ [dato no identificable]</button>
+                </div>
+              </div>
+              <textarea id="transcriptTextarea" rows="13" placeholder="La transcripción aparecerá aquí al procesar el audio con Google IA, o podés escribirla / pegarla manualmente..." class="w-full rounded-xl bg-navy-900 border border-navy-600 focus:border-gold-500 focus:outline-none p-3.5 text-xs sm:text-sm text-slate-100 leading-relaxed font-sans"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- COLUMNA DERECHA (7 cols): GRILLA DE CALIDAD Y PUNTAJE EN VIVO -->
+        <div class="lg:col-span-7 space-y-6">
+
+          <!-- Tarjeta de Puntaje Dinámico en Tiempo Real -->
+          <div class="exec-card gold-ring rounded-2xl p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <div class="flex items-center gap-2">
+                  <h2 class="text-base sm:text-lg font-bold text-white">Puntaje de Calidad del Agente</h2>
+                  <span id="scoreScaleBadge" class="text-xs font-mono px-2.5 py-0.5 rounded-full bg-gold-500/20 text-gold-300 border border-gold-500/40">
+                    Escala 100 pts (Venta)
+                  </span>
+                </div>
+                <p id="scoreSubtitleText" class="text-xs text-slate-400 mt-0.5">
+                  Flow (25) + Frases Legales (40) + Mala Experiencia (25) + Tipificación (10)
+                </p>
+              </div>
+
+              <div class="flex items-baseline gap-2 bg-navy-900/90 border border-gold-500/30 px-4 py-2.5 rounded-2xl">
+                <span id="scoreEarnedDisplay" class="text-3xl sm:text-4xl font-extrabold font-mono text-gold-400">0</span>
+                <span id="scoreMaxDisplay" class="text-sm sm:text-base font-mono text-slate-400">/ 100 pts</span>
+                <span id="scoreStatusTag" class="ml-2 text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300">
+                  Sin evaluar
+                </span>
+              </div>
+            </div>
+
+            <!-- Barra de progreso y desglose por bloque -->
+            <div class="space-y-2">
+              <div class="w-full h-2.5 rounded-full bg-navy-900 overflow-hidden border border-navy-700">
+                <div id="scoreProgressBar" class="h-full bg-gradient-to-r from-gold-600 via-gold-400 to-emerald-400 transition-all duration-300" style="width: 0%"></div>
+              </div>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs font-mono">
+                <div class="bg-navy-900/75 border border-navy-700 rounded-xl px-3 py-2 flex justify-between">
+                  <span class="text-slate-400">Flow:</span>
+                  <span id="ptsFlowDisplay" class="text-white font-semibold">0 / 25</span>
+                </div>
+                <div id="ptsLegalCard" class="bg-navy-900/75 border border-navy-700 rounded-xl px-3 py-2 flex justify-between">
+                  <span class="text-slate-400">Legales:</span>
+                  <span id="ptsLegalDisplay" class="text-white font-semibold">0 / 40</span>
+                </div>
+                <div class="bg-navy-900/75 border border-navy-700 rounded-xl px-3 py-2 flex justify-between">
+                  <span class="text-slate-400">Experiencia:</span>
+                  <span id="ptsExpDisplay" class="text-white font-semibold">0 / 25</span>
+                </div>
+                <div class="bg-navy-900/75 border border-navy-700 rounded-xl px-3 py-2 flex justify-between">
+                  <span class="text-slate-400">Tipificación:</span>
+                  <span id="ptsTipifDisplay" class="text-white font-semibold">0 / 10</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Formulario de Grilla Comercial GsNx -->
+          <div class="exec-card rounded-2xl p-5 sm:p-6 space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-navy-700 pb-3.5">
+              <div>
+                <h3 class="text-base font-bold text-white">Grilla de Monitoreo Comercial</h3>
+                <p class="text-xs text-slate-400">Completá a mano o ajustá los campos sugeridos por Google IA.</p>
+              </div>
+              <span class="text-[11px] font-mono text-gold-400 bg-navy-900 px-2.5 py-1 rounded-lg border border-navy-700">
+                Campos opcionales
+              </span>
+            </div>
+
+            <!-- 1. Supervisor, Asesor Auditado y Teléfono -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="f_supervisor" class="block text-xs font-semibold text-slate-300 mb-1">Supervisor que audita</label>
+                <select id="f_supervisor" class="w-full rounded-xl bg-navy-900 border border-navy-600 px-3 py-2 text-xs sm:text-sm text-white focus:border-gold-500 focus:outline-none">
+                  <!-- Opciones cargadas dinámicamente -->
+                </select>
+              </div>
+
+              <div>
+                <label for="f_telefono" class="block text-xs font-semibold text-slate-300 mb-1">Número de teléfono</label>
+                <input id="f_telefono" type="text" placeholder="Ej. 351 6123456" class="w-full rounded-xl bg-navy-900 border border-navy-600 px-3 py-2 text-xs sm:text-sm font-mono text-white focus:border-gold-500 focus:outline-none" />
+              </div>
+            </div>
+
+            <!-- Selector inteligente de Asesor Auditado (Nómina vinculada + buscador + alta rápida) -->
+            <div class="bg-navy-900/70 border border-navy-700 rounded-2xl p-4 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <label for="f_asesor" class="text-xs font-semibold text-gold-400">
+                  Asesor auditado (Nómina GsNx)
+                </label>
+                <div class="flex items-center gap-2">
+                  <label class="inline-flex items-center gap-1.5 text-xs text-slate-300 cursor-pointer">
+                    <input id="onlyMyTeamCheckbox" type="checkbox" onchange="refreshAdvisorDropdown()" class="rounded border-navy-600 bg-navy-800 text-gold-500 focus:ring-gold-500" />
+                    <span>Solo mi equipo</span>
+                  </label>
+                  <button type="button" onclick="toggleQuickAddAdvisor()" class="text-[11px] font-medium px-2.5 py-1 rounded-lg bg-navy-800 hover:bg-navy-700 text-gold-300 border border-gold-500/30">
+                    + Nuevo asesor
+                  </button>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+                <div class="sm:col-span-5">
+                  <input id="advisorSearchInput" type="text" oninput="refreshAdvisorDropdown()" placeholder="Buscar asesor por nombre..." class="w-full rounded-xl bg-navy-800 border border-navy-600 px-3 py-2 text-xs text-white focus:border-gold-500 focus:outline-none" />
+                </div>
+                <div class="sm:col-span-7">
+                  <select id="f_asesor" onchange="updateAdvisorTeamBadge()" class="w-full rounded-xl bg-navy-800 border border-navy-600 px-3 py-2 text-xs sm:text-sm text-white focus:border-gold-500 focus:outline-none">
+                    <!-- Nómina agrupada por supervisor -->
+                  </select>
+                </div>
+              </div>
+
+              <div id="advisorTeamInfo" class="text-[11px] text-slate-400">
+                Equipo asignado: <span class="text-slate-200 font-medium">Seleccioná un asesor de la nómina</span>
+              </div>
+
+              <!-- Mini formulario opcional para sumar un asesor eventual -->
+              <div id="quickAddAdvisorBox" class="hidden pt-2 border-t border-navy-700 flex flex-wrap gap-2">
+                <input id="newAdvisorNameInput" type="text" placeholder="Nombre y apellido del asesor" class="flex-1 min-w-[180px] rounded-xl bg-navy-800 border border-navy-600 px-3 py-1.5 text-xs text-white focus:border-gold-500 focus:outline-none" />
+                <button type="button" onclick="addCustomAdvisorToRoster()" class="px-3 py-1.5 rounded-xl bg-gold-500 hover:bg-gold-400 text-abyss font-semibold text-xs">
+                  Agregar a nómina
+                </button>
+              </div>
+            </div>
+
+            <!-- 2. Venta & Flow (25 pts) -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+              <div>
+                <label for="f_venta" class="block text-xs font-semibold text-slate-300 mb-1">
+                  Venta <span class="text-[11px] font-normal text-slate-400">(No aplica puntaje; define si cuenta Legales)</span>
+                </label>
+                <select id="f_venta" onchange="recalculateAuditScore()" class="w-full rounded-xl bg-navy-900 border border-navy-600 px-3 py-2 text-xs sm:text-sm text-white focus:border-gold-500 focus:outline-none">
+                  <option value="">-- Sin definir --</option>
+                  <option value="SI">SI</option>
+                  <option value="NO">NO</option>
+                </select>
+              </div>
+
+              <div>
+                <label for="f_flow" class="block text-xs font-semibold text-slate-300 mb-1">
+                  Flow <span class="text-[11px] font-mono text-gold-400">(25 pts)</span>
+                </label>
+                <select id="f_flow" onchange="recalculateAuditScore()" class="w-full rounded-xl bg-navy-900 border border-navy-600 px-3 py-2 text-xs sm:text-sm text-white focus:border-gold-500 focus:outline-none">
+                  <option value="">-- Sin definir --</option>
+                  <option value="SI">SI (+25 pts)</option>
+                  <option value="NO">NO (0 pts)</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label for="f_obsFlow" class="block text-xs font-semibold text-slate-300 mb-1">
+                Observaciones de Flow
+                <span class="block sm:inline text-[11px] font-normal text-slate-400">
+                  (Utilidad del producto, preguntas para conocer la realidad del cliente, preguntas con propósito y conexión)
+                </span>
+              </label>
+              <textarea id="f_obsFlow" rows="2" placeholder="Detallá cómo indagó, si mostró utilidad concreta y si conectó con la realidad del cliente..." class="w-full rounded-xl bg-navy-900 border border-navy-600 px-3 py-2 text-xs sm:text-sm text-white focus:border-gold-500 focus:outline-none"></textarea>
+            </div>
+
+            <!-- 3. Frases Legales (40 pts en Venta / No cuenta en No Venta) -->
+            <div class="pt-2 border-t border-navy-700/80 space-y-3">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
+                <div>
+                  <label for="f_frasesLegales" class="block text-xs font-semibold text-slate-300 mb-1">
+                    Frases Legales <span id="legalWeightHint" class="text-[11px] font-mono text-gold-400">(40 pts en Venta)</span>
+                  </label>
+                  <select id="f_frasesLegales" onchange="recalculateAuditScore()" class="w-full rounded-xl bg-navy-900 border border-navy-600 px-3 py-2 text-xs sm:text-sm text-white focus:border-gold-500 focus:outline-none">
+                    <option value="">-- Sin definir --</option>
+                    <option value="SI">SI (+40 pts)</option>
+                    <option value="NO">NO (0 pts)</option>
+                    <option value="NO APLICA">NO APLICA (No Venta)</option>
+                  </select>
+                </div>
+                <div class="text-[11px] text-slate-400 bg-navy-900/60 border border-navy-700 rounded-xl p-2.5">
+                  Valida: tratamiento de datos + envío de póliza/info por mail + consentimiento alta cobertura + aceptación de débitos en tarjeta.
+                </div>
+              </div>
+
+              <div>
+                <label for="f_obsLegal" class="block text-xs font-semibold text-slate-300 mb-1">
+                  Observación Frase Legal
+                </label>
+                <textarea id="f_obsLegal" rows="2" placeholder="Indicá si se comprendieron y validaron datos personales, envío por mail, alta de cobertura y aceptación del débito..." class="w-full rounded-xl bg-navy-900 border border-navy-600 px-3 py-2 text-xs sm:text-sm text-white focus:border-gold-500 focus:outline-none"></textarea>
+              </div>
+            </div>
+
+            <!-- 4. Mala Experiencia (25 pts) & Tipificaciones (10 pts) -->
+            <div class="pt-2 border-t border-navy-700/80 space-y-4">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label for="f_malaExperiencia" class="block text-xs font-semibold text-slate-300 mb-1">
+                    Mala experiencia? <span class="text-[11px] font-mono text-gold-400">(25 pts si OK)</span>
+                  </label>
+                  <select id="f_malaExperiencia" onchange="recalculateAuditScore()" class="w-full rounded-xl bg-navy-900 border border-navy-600 px-3 py-2 text-xs sm:text-sm text-white focus:border-gold-500 focus:outline-none">
+                    <option value="">-- Sin definir --</option>
+                    <option value="No es mala experiencia">No es mala experiencia (+25 pts)</option>
+                    <option value="Venta engañosa">Venta engañosa (0 pts - info mal brindada)</option>
+                    <option value="Venta impuesta">Venta impuesta (0 pts - sin validación/aceptación)</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label for="f_tipifCorrecta" class="block text-xs font-semibold text-slate-300 mb-1">
+                    ¿Tipificó correctamente? <span class="text-[11px] font-mono text-gold-400">(10 pts)</span>
+                  </label>
+                  <select id="f_tipifCorrecta" onchange="recalculateAuditScore()" class="w-full rounded-xl bg-navy-900 border border-navy-600 px-3 py-2 text-xs sm:text-sm text-white focus:border-gold-500 focus:outline-none">
+                    <option value="">-- Sin definir --</option>
+                    <option value="SI">SI (+10 pts)</option>
+                    <option value="NO">NO (0 pts)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label for="f_tipificacion" class="block text-xs font-semibold text-slate-300 mb-1">
+                  Tipificaciones (Árbol oficial GsNx — categorías vigentes)
+                </label>
+                <select id="f_tipificacion" class="w-full rounded-xl bg-navy-900 border border-navy-600 px-3 py-2 text-xs sm:text-sm font-mono text-white focus:border-gold-500 focus:outline-none">
+                  <option value="">-- Seleccionar tipificación --</option>
+                  <!-- Se llena desde JS excluyendo NO USAR -->
+                </select>
+              </div>
+            </div>
+
+            <!-- 5. Observaciones y Puntos de Mejora Comerciales -->
+            <div class="pt-2 border-t border-navy-700/80 space-y-1.5">
+              <label for="f_obsMejora" class="block text-xs font-semibold text-gold-400">
+                Observaciones y puntos de mejora (Feedback comercial accionable para el asesor)
+              </label>
+              <textarea id="f_obsMejora" rows="3" placeholder='Ej.: "Cuando el cliente nos mencione que ya tiene cobertura o le parece costoso, podemos indicarle X beneficio concreto para tener más posibilidades de cerrar la venta."' class="w-full rounded-xl bg-navy-900 border border-navy-600 px-3 py-2.5 text-xs sm:text-sm text-white focus:border-gold-500 focus:outline-none leading-relaxed"></textarea>
+            </div>
+
+            <!-- Botonera Final: Guardar en Firestore + Exportar Devolución al Vendedor -->
+            <div class="pt-3 border-t border-navy-700 flex flex-wrap items-center justify-end gap-3">
+              <button type="button" onclick="openVendorExportModal()" class="px-4 py-3 rounded-xl bg-navy-700 hover:bg-navy-600 text-gold-300 border border-gold-500/40 font-semibold text-xs sm:text-sm transition flex items-center gap-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+                </svg>
+                Exportar Devolución para Vendedor
+              </button>
+
+              <button id="saveAuditBtn" type="button" onclick="saveAuditToFirestore()" class="px-5 py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-abyss font-extrabold text-xs sm:text-sm shadow-lg transition flex items-center gap-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                </svg>
+                Guardar Auditoría en Base Compartida
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- PESTAÑA 2: TABLERO DE SUPERVISORES Y CUOTAS                           -->
+    <!-- ===================================================================== -->
+    <section id="tab-supervisores" class="tab-content hidden space-y-6">
+      <div class="exec-card rounded-2xl p-5 sm:p-6 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-4 border-b border-navy-700 pb-4">
+          <div>
+            <h2 class="text-lg font-bold text-white">Ranking y Cuotas de Monitoreo — Equipo de Supervisión GsNx</h2>
+            <p class="text-xs text-slate-400 mt-0.5">
+              Cada monitoreo guardado suma <span class="text-gold-400 font-mono font-semibold">+10 pts</span> de gestión más <span class="text-emerald-300 font-mono font-semibold">+25 pts</span> de bonus al alcanzar la meta del período.
+            </p>
+          </div>
+          <div class="flex items-center gap-2 bg-navy-900 border border-navy-700 rounded-xl px-3 py-2">
+            <label for="supervisorQuotaInput" class="text-xs text-slate-300">Meta de monitoreos por supervisor:</label>
+            <input id="supervisorQuotaInput" type="number" min="1" max="500" value="20" onchange="updateSupervisorQuota(this.value)" class="w-20 rounded-lg bg-navy-800 border border-navy-600 px-2.5 py-1 text-xs font-mono text-gold-400 text-center focus:border-gold-500 focus:outline-none" />
+          </div>
+        </div>
+
+        <!-- Tarjetas de los 5 Supervisores -->
+        <div id="supervisorCardsGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-4">
+          <!-- Renderizado dinámico -->
+        </div>
+
+        <!-- Tabla Comparativa Detallada -->
+        <div class="overflow-x-auto rounded-xl border border-navy-700">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead class="bg-navy-900 text-gold-400 uppercase tracking-wider font-semibold border-b border-navy-700">
+              <tr>
+                <th class="py-3 px-4">Posición</th>
+                <th class="py-3 px-4">Supervisor</th>
+                <th class="py-3 px-4">Dotación</th>
+                <th class="py-3 px-4">Monitoreos Realizados</th>
+                <th class="py-3 px-4">Cumplimiento Meta</th>
+                <th class="py-3 px-4">Ventas Auditadas</th>
+                <th class="py-3 px-4">Promedio Calidad</th>
+                <th class="py-3 px-4">Puntaje Gestión</th>
+              </tr>
+            </thead>
+            <tbody id="supervisorTableBody" class="divide-y divide-navy-700/70 bg-navy-900/40">
+              <!-- Filas dinámicas -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- PESTAÑA 3: HISTORIAL COMPARTIDO EN FIRESTORE                          -->
+    <!-- ===================================================================== -->
+    <section id="tab-historial" class="tab-content hidden space-y-6">
+      <div class="exec-card rounded-2xl p-5 sm:p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-bold text-white">Historial Compartido de Auditorías</h2>
+            <p class="text-xs text-slate-400">Sincronizado en tiempo real con Firestore. Reabrí cualquier registro o exportalo para el vendedor.</p>
+          </div>
+          <button type="button" onclick="exportAllAuditsCsv()" class="px-4 py-2 rounded-xl bg-gold-500/20 hover:bg-gold-500/30 text-gold-300 border border-gold-500/40 text-xs font-semibold transition">
+            Exportar Todo a CSV / Excel
+          </button>
+        </div>
+
+        <!-- Filtros -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 bg-navy-900/60 p-3.5 rounded-2xl border border-navy-700">
+          <select id="histFilterSupervisor" onchange="renderHistoryTable()" class="rounded-xl bg-navy-800 border border-navy-600 px-3 py-2 text-xs text-white focus:border-gold-500 focus:outline-none">
+            <option value="ALL">Supervisor: Todos</option>
+          </select>
+
+          <select id="histFilterAdvisor" onchange="renderHistoryTable()" class="rounded-xl bg-navy-800 border border-navy-600 px-3 py-2 text-xs text-white focus:border-gold-500 focus:outline-none">
+            <option value="ALL">Asesor: Todos</option>
+          </select>
+
+          <select id="histFilterVenta" onchange="renderHistoryTable()" class="rounded-xl bg-navy-800 border border-navy-600 px-3 py-2 text-xs text-white focus:border-gold-500 focus:outline-none">
+            <option value="ALL">Venta: Todas</option>
+            <option value="SI">Venta: SI</option>
+            <option value="NO">Venta: NO</option>
+          </select>
+
+          <select id="histFilterExp" onchange="renderHistoryTable()" class="rounded-xl bg-navy-800 border border-navy-600 px-3 py-2 text-xs text-white focus:border-gold-500 focus:outline-none">
+            <option value="ALL">Experiencia: Todas</option>
+            <option value="No es mala experiencia">No es mala experiencia</option>
+            <option value="Venta engañosa">Venta engañosa</option>
+            <option value="Venta impuesta">Venta impuesta</option>
+          </select>
+
+          <input id="histFilterText" type="text" oninput="renderHistoryTable()" placeholder="Buscar teléfono, tipificación o texto..." class="rounded-xl bg-navy-800 border border-navy-600 px-3 py-2 text-xs text-white focus:border-gold-500 focus:outline-none" />
+        </div>
+
+        <!-- Tabla de Auditorías -->
+        <div class="overflow-x-auto rounded-xl border border-navy-700">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead class="bg-navy-900 text-gold-400 uppercase tracking-wider font-semibold border-b border-navy-700">
+              <tr>
+                <th class="py-3 px-3">Fecha / Hora</th>
+                <th class="py-3 px-3">Supervisor</th>
+                <th class="py-3 px-3">Asesor Auditado</th>
+                <th class="py-3 px-3">Teléfono</th>
+                <th class="py-3 px-3">Venta</th>
+                <th class="py-3 px-3">Mala Exp.</th>
+                <th class="py-3 px-3">Tipificación</th>
+                <th class="py-3 px-3">Puntaje</th>
+                <th class="py-3 px-3">Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="historyTableBody" class="divide-y divide-navy-700/70 bg-navy-900/40">
+              <!-- Filas dinámicas -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 1: CONFIGURACIÓN GOOGLE IA (GEMINI API KEY)                     -->
+  <!-- ===================================================================== -->
+  <div id="apiKeyModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="exec-card rounded-2xl max-w-md w-full p-6 space-y-4 border border-gold-500/40">
+      <div class="flex items-center justify-between border-b border-navy-700 pb-3">
+        <h3 class="text-base font-bold text-white">Configurar Google IA (Gemini API Key)</h3>
+        <button type="button" onclick="closeApiKeyModal()" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
+      </div>
+
+      <div class="space-y-3 text-xs sm:text-sm">
+        <p class="text-slate-300 leading-relaxed">
+          Ingresá tu clave de Google AI Studio para transcribir audios reales (<code class="text-gold-400">.mp3</code>, <code class="text-gold-400">.wav</code>, <code class="text-gold-400">.ogg</code>, <code class="text-gold-400">.m4a</code>) y autocompletar la grilla automáticamente.
+        </p>
+        <div>
+          <label for="geminiKeyInput" class="block text-xs font-semibold text-gold-400 mb-1">Gemini API Key</label>
+          <input id="geminiKeyInput" type="password" placeholder="AIzaSy..." class="w-full rounded-xl bg-navy-900 border border-navy-600 px-3 py-2 text-xs font-mono text-white focus:border-gold-500 focus:outline-none" />
+        </div>
+        <p class="text-[11px] text-slate-400">
+          Se guarda únicamente en el navegador local (<code class="text-slate-300">localStorage</code>) de tu equipo.
+        </p>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="closeApiKeyModal()" class="px-4 py-2 rounded-xl bg-navy-700 hover:bg-navy-600 text-slate-300 text-xs font-medium">
+          Cancelar
+        </button>
+        <button type="button" onclick="saveGeminiApiKey()" class="px-5 py-2 rounded-xl bg-gold-500 hover:bg-gold-400 text-abyss font-bold text-xs">
+          Guardar API Key
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 2: VISTA EJECUTIVA PARA EXPORTAR Y ENVIAR AL VENDEDOR           -->
+  <!-- ===================================================================== -->
+  <div id="vendorExportModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="exec-card rounded-2xl max-w-2xl w-full p-5 sm:p-6 space-y-4 border border-gold-500/40 max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-navy-700 pb-3">
+        <div>
+          <h3 class="text-base sm:text-lg font-bold text-white">Devolución de Calidad para Vendedor</h3>
+          <p class="text-xs text-slate-400">Listo para copiar y enviar por Teams, WhatsApp, Mail o imprimir en PDF.</p>
+        </div>
+        <button type="button" onclick="closeVendorExportModal()" class="text-slate-400 hover:text-white text-2xl leading-none">&times;</button>
+      </div>
+
+      <!-- Tarjeta Visual Imprimible / Exportable -->
+      <div id="vendorExportPrintable" class="rounded-2xl bg-navy-900 border border-gold-500/30 p-5 space-y-4 text-xs sm:text-sm">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-navy-700 pb-3">
+          <div>
+            <span class="text-[11px] font-mono uppercase tracking-wider text-gold-400">Calidad Interno GsNx · Feedback Individual</span>
+            <h4 id="expAdvisorName" class="text-lg font-bold text-white mt-0.5">Asesor Auditado</h4>
+            <p id="expMetaLine" class="text-xs text-slate-400">Supervisor: - · Tel: - · Fecha: -</p>
+          </div>
+          <div class="text-right bg-navy-800 border border-gold-500/40 rounded-xl px-4 py-2">
+            <div class="text-[11px] uppercase tracking-wider text-slate-400">Puntaje Final</div>
+            <div id="expScoreValue" class="text-2xl font-extrabold font-mono text-gold-400">0 / 100</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+          <div class="bg-navy-800/90 border border-navy-700 rounded-xl p-2.5">
+            <div class="text-slate-400">Resultado Venta</div>
+            <div id="expVentaVal" class="font-bold text-white mt-0.5">-</div>
+          </div>
+          <div class="bg-navy-800/90 border border-navy-700 rounded-xl p-2.5">
+            <div class="text-slate-400">Flow (25 pts)</div>
+            <div id="expFlowVal" class="font-bold text-white mt-0.5">-</div>
+          </div>
+          <div class="bg-navy-800/90 border border-navy-700 rounded-xl p-2.5">
+            <div id="expLegalTitle" class="text-slate-400">Frases Legales (40 pts)</div>
+            <div id="expLegalVal" class="font-bold text-white mt-0.5">-</div>
+          </div>
+          <div class="bg-navy-800/90 border border-navy-700 rounded-xl p-2.5">
+            <div class="text-slate-400">Experiencia &amp; Tipif.</div>
+            <div id="expExpTipifVal" class="font-bold text-white mt-0.5">-</div>
+          </div>
+        </div>
+
+        <div class="space-y-2.5 text-xs">
+          <div class="bg-navy-800/70 border border-navy-700 rounded-xl p-3">
+            <div class="font-semibold text-gold-400 mb-1">Observaciones de Flow:</div>
+            <p id="expObsFlow" class="text-slate-200 leading-relaxed">-</p>
+          </div>
+          <div class="bg-navy-800/70 border border-navy-700 rounded-xl p-3">
+            <div class="font-semibold text-gold-400 mb-1">Observación Frase Legal:</div>
+            <p id="expObsLegal" class="text-slate-200 leading-relaxed">-</p>
+          </div>
+          <div class="bg-navy-800/90 border border-gold-500/30 rounded-xl p-3.5">
+            <div class="font-semibold text-emerald-300 mb-1">Observaciones y Puntos de Mejora Comercial:</div>
+            <p id="expObsMejora" class="text-white leading-relaxed">-</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Botones de Exportación -->
+      <div class="flex flex-wrap items-center justify-end gap-2.5 pt-1">
+        <button type="button" onclick="copyVendorFeedbackText()" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-gold-500 to-gold-400 hover:from-gold-400 hover:to-gold-300 text-abyss font-bold text-xs flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2" />
+          </svg>
+          Copiar Texto para WhatsApp / Teams
+        </button>
+
+        <button type="button" onclick="downloadVendorSummaryPng()" class="px-4 py-2.5 rounded-xl bg-navy-700 hover:bg-navy-600 text-gold-300 border border-gold-500/30 font-semibold text-xs">
+          Descargar Imagen (PNG)
+        </button>
+
+        <button type="button" onclick="window.print()" class="px-4 py-2.5 rounded-xl bg-navy-700 hover:bg-navy-600 text-slate-200 border border-navy-600 font-semibold text-xs">
+          Imprimir / Guardar PDF
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- FIREBASE SDK MODULAR v10 (AUTOCONFIGURADO PARA calidad-interno-gsnx)  -->
+  <!-- ===================================================================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getFirestore,
+      collection,
+      addDoc,
+      deleteDoc,
+      doc,
+      onSnapshot,
+      query,
+      orderBy
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCSH7ccamgDi9cJiCCpDPqXu7J1GA-B1oc",
+      authDomain: "calidad-interno-gsnx.firebaseapp.com",
+      projectId: "calidad-interno-gsnx",
+      storageBucket: "calidad-interno-gsnx.firebasestorage.app",
+      messagingSenderId: "363747708103",
+      appId: "1:363747708103:web:d97139ce1706c9fc6b02e2"
+    };
+
+    const COLLECTION_NAME = "auditorias";
+
+    window.__gsnxFirestore = {
+      db: null,
+      connected: false,
+
+      init() {
+        try {
+          const app = initializeApp(firebaseConfig);
+          this.db = getFirestore(app);
+          const colRef = collection(this.db, COLLECTION_NAME);
+          const q = query(colRef, orderBy("createdAt", "desc"));
+
+          onSnapshot(
+            q,
+            (snapshot) => {
+              this.connected = true;
+              window.updateFirestoreStatusUI(true, "Conectado a Firestore: calidad-interno-gsnx");
+              const docs = snapshot.docs.map((d) => ({
+                id: d.id,
+                _fromFirestore: true,
+                ...d.data()
+              }));
+              window.syncFirestoreAudits(docs);
+            },
+            (error) => {
+              console.warn("Firestore snapshot warning:", error);
+              this.connected = false;
+              window.updateFirestoreStatusUI(
+                false,
+                "Firestore pendiente de reglas/activación (Modo Local activo)"
+              );
+            }
+          );
+        } catch (err) {
+          console.error("Error inicializando Firebase:", err);
+          window.updateFirestoreStatusUI(false, "Error de red/VPN con Firebase (Modo Local activo)");
+        }
+      },
+
+      async saveAudit(record) {
+        if (!this.db) return { ok: false, reason: "DB no inicializada" };
+        try {
+          const colRef = collection(this.db, COLLECTION_NAME);
+          const docRef = await addDoc(colRef, record);
+          return { ok: true, id: docRef.id };
+        } catch (err) {
+          console.warn("Error guardando en Firestore:", err);
+          return { ok: false, reason: err.message };
+        }
+      },
+
+      async removeAudit(docId) {
+        if (!this.db || !docId) return false;
+        try {
+          await deleteDoc(doc(this.db, COLLECTION_NAME, docId));
+          return true;
+        } catch (err) {
+          console.warn("Error eliminando en Firestore:", err);
+          return false;
+        }
+      }
+    };
+
+    window.__gsnxFirestore.init();
+  </script>
+
+  <!-- ===================================================================== -->
+  <!-- LÓGICA DE NEGOCIO, NÓMINA, IA Y UI                                    -->
+  <!-- ===================================================================== -->
+  <script>
+    // 1. SUPERVISORES Y NÓMINA COMPLETA VINCULADA
+    const SUPERVISORS_LIST = [
+      "Taborda Vega, Lucas Matias",
+      "Diaz, Carolina Soledad",
+      "Mondino, Ezequiel",
+      "Olmedo, Agustin",
+      "Roque, Joaquin"
+    ];
+
+    const DEFAULT_ROSTER_BY_SUPERVISOR = {
+      "Diaz, Carolina Soledad": [
+        "Claudia Graciela Montenegro",
+        "Guillermo Cabrera",
+        "Irina Cura",
+        "Josefina Ortiz Romero",
+        "Laura Alvarez",
+        "Maria Florencia Vivas",
+        "Maria Noe Bilbao",
+        "Martina Azcarate",
+        "Nahir Oriana Bordon",
+        "Patricia Soledad Pino",
+        "Erica Silvina Barros",
+        "Maria Guadalupe Ontivero",
+        "Mirian Mabel Araya",
+        "Elisa Janet Leiva",
+        "Julieta Curcho",
+        "Jesica Melanie Robles",
+        "Sofia Santucho Leiva",
+        "Santiago Gomez",
+        "Veronica Cabutto",
+        "Maximo Lautaro Suarez"
+      ],
+      "Mondino, Ezequiel": [
+        "Cesar Manuel Coronado Fababa",
+        "Maricel Campos",
+        "Marina Sabbadin Cabrera",
+        "Barbara Del Carmen Huerta Acosta",
+        "Cynthia Del Carmen Rodriguez",
+        "Gisela Yamila Oyola",
+        "Gloria Beatriz Aguero",
+        "Lourdes Alejandra Ceballos",
+        "Mariela Gallardo",
+        "Nuncia Romina Liguori",
+        "Tania Valentina Foncea",
+        "Moira Caro",
+        "Erwin Darvis",
+        "Valentina Macedo",
+        "Andrea Camila Morales",
+        "Carla Videla",
+        "Nadia Mercado",
+        "David Eduardo Oyola"
+      ],
+      "Olmedo, Agustin": [
+        "Joseph Alexandre Ivanoff",
+        "Maria Florencia Toledo",
+        "Brenda Atencio",
+        "Celeste Eliana D'Amico",
+        "Debora Daniela Castillo",
+        "Freddy Alejandro Nieto Cardenas",
+        "Joaquin Alejandro Lucero",
+        "Leticia Joan",
+        "Silvia Alonso",
+        "Veronica Juarez",
+        "Yohana Romina Ferreyra",
+        "Monica Leguizamon",
+        "Debora Guzman",
+        "Ignacio Ferreyra",
+        "Carolina Andrea Toledo"
+      ],
+      "Roque, Joaquin": [
+        "Susana España",
+        "Angel Carrizo",
+        "Aldana Vanina Cordoba",
+        "Julieta Estefania Farias",
+        "Belen Micaela Urquiza",
+        "Daniela Soledad Amador",
+        "Lucia Valentina Suarez Papalini",
+        "Luz Nerina Garcia",
+        "Romina Belen Zapata",
+        "Nahuel Santos Rodriguez",
+        "Valeria Vanesa Celiz",
+        "Agustin Ochoa",
+        "Agostina Leguizamon",
+        "Giovanni Bassi Sanchez",
+        "Ignacio Hermann Iribas",
+        "Axel Brandon Calderon"
+      ],
+      "Taborda Vega, Lucas Matias": [
+        "Laura Ponce",
+        "Maria Belen Roble",
+        "Vanesa Andrada",
+        "Vanesa Elizabeth Herrera",
+        "Keila Yanet Villani Samaniego",
+        "Maria Florencia Modica",
+        "Armando Raul Riba",
+        "Ayelen Fernanda Funes",
+        "Estela Mary Gonzalez Fernandez",
+        "Fabiola Edith Cabrera",
+        "Ignacio Bau",
+        "Maria Belén Altamirano",
+        "Maria Belén Oviedo",
+        "Patricia Alejandra Delmarmol",
+        "Valentina Suarez",
+        "Ana Maribel Montiel",
+        "Mariana Juri",
+        "Gabriel illanes"
+      ]
+    };
+
+    // 2. ÁRBOL DE TIPIFICACIONES VÁLIDAS (EXCLUYENDO TODAS LAS MARCADAS "NO USAR")
+    const VALID_TYPIFICATIONS = [
+      "VENTA",
+      "CLIENTE NEGATIVO",
+      "DESEMPLEADO / PROBLEMAS ECONOMICOS",
+      "LE PARECE CARO",
+      "NO DESEA BRINDAR DATOS POR TEL",
+      "NO LE INTERESA CAMBIAR SU COMPAÑÍA",
+      "NO LE PARECE UTIL EL BENEFICIO",
+      "CLIENTE CORTA COMUNICACIÓN",
+      "CONTACTO CERRADO / NO SE COMPRUEBA DATO TITULAR BASE",
+      "DATO DUPLICADO",
+      "FALLECIÓ",
+      "ILOCALIZABLE",
+      "LISTA ROBINSON",
+      "NO CALIFICA",
+      "NO CORRESP A ABONADO EN SERVIC",
+      "NO SE DIO CON CONTACTO VALIDO",
+      "PROBLEMAS CON ENTIDAD",
+      "SE MUDÓ/ NO DAN DATOS",
+      "TARJETA INACTIVA",
+      "TEL ERRONEO",
+      "YA POSEE EL SERVICIO",
+      "AGENDADO PROPIO SIN CONTACTAR CONTESTADOR AUTOMATICO",
+      "FALTA CONFIRMAR MEDIO DE PAGO",
+      "LLAMADO AGENDADO",
+      "PERSONA NO VALIDA (no es el titular)",
+      "TITULAR NO DISPONIBLE"
+    ];
+
+    const STORAGE_KEYS = {
+      LOCAL_AUDITS: "gsnx_local_audits_v2",
+      CUSTOM_ROSTER: "gsnx_custom_roster_v2",
+      GEMINI_KEY: "gsnx_gemini_api_key_v2",
+      ACTIVE_SUP: "gsnx_active_supervisor_v2",
+      SUP_QUOTA: "gsnx_supervisor_quota_v2"
+    };
+
+    let appState = {
+      activeSupervisor: SUPERVISORS_LIST[0],
+      geminiApiKey: "",
+      supervisorQuota: 20,
+      roster: JSON.parse(JSON.stringify(DEFAULT_ROSTER_BY_SUPERVISOR)),
+      localAudits: [],
+      remoteAudits: [],
+      selectedAudioFile: null,
+      activeExportRecord: null
+    };
+
+    // =========================================================================
+    // 3. UTILIDADES GENERALES Y TOASTS
+    // =========================================================================
+    function showToast(msg, type = "info") {
+      const container = document.getElementById("toastContainer");
+      const styles = {
+        info: "bg-navy-800 border-gold-500/40 text-gold-300",
+        success: "bg-emerald-950/95 border-emerald-400/50 text-emerald-200",
+        warning: "bg-amber-950/95 border-amber-400/50 text-amber-200",
+        error: "bg-rose-950/95 border-rose-400/50 text-rose-200"
+      };
+      const el = document.createElement("div");
+      el.className = `pointer-events-auto px-4 py-3 rounded-xl border text-xs sm:text-sm shadow-2xl transition-all duration-300 ${styles[type] || styles.info}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = "0";
+        el.style.transform = "translateY(8px)";
+        setTimeout(() => el.remove(), 300);
+      }, 3600);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function updateFirestoreStatusUI(isConnected, labelText) {
+      const badge = document.getElementById("firestoreStatusBadge");
+      if (!badge) return;
+      if (isConnected) {
+        badge.className = "text-xs font-mono px-3 py-1.5 rounded-xl bg-emerald-950/80 border border-emerald-500/40 text-emerald-300 flex items-center gap-2";
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span><span>${escapeHtml(labelText)}</span>`;
+      } else {
+        badge.className = "text-xs font-mono px-3 py-1.5 rounded-xl bg-amber-950/80 border border-amber-500/40 text-amber-300 flex items-center gap-2";
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400"></span><span>${escapeHtml(labelText)}</span>`;
+      }
+    }
+
+    // =========================================================================
+    // 4. INICIALIZACIÓN DE SELECTORES, NÓMINA Y PESTAÑAS
+    // =========================================================================
+    function initSupervisorsAndRoster() {
+      const headerSel = document.getElementById("headerSupervisorSelect");
+      const formSel = document.getElementById("f_supervisor");
+      const histSel = document.getElementById("histFilterSupervisor");
+
+      const supOptions = SUPERVISORS_LIST.map(
+        (s) => `<option value="${escapeHtml(s)}" class="bg-navy-900">${escapeHtml(s)}</option>`
+      ).join("");
+
+      headerSel.innerHTML = supOptions;
+      formSel.innerHTML = supOptions;
+      histSel.innerHTML = `<option value="ALL" class="bg-navy-900">Supervisor: Todos</option>` + supOptions;
+
+      headerSel.value = appState.activeSupervisor;
+      formSel.value = appState.activeSupervisor;
+
+      headerSel.addEventListener("change", (e) => {
+        appState.activeSupervisor = e.target.value;
+        formSel.value = appState.activeSupervisor;
+        persistLocalSettings();
+        refreshAdvisorDropdown();
+        showToast(`Supervisor activo: ${appState.activeSupervisor}`, "info");
+      });
+
+      formSel.addEventListener("change", (e) => {
+        appState.activeSupervisor = e.target.value;
+        headerSel.value = appState.activeSupervisor;
+        persistLocalSettings();
+        refreshAdvisorDropdown();
+      });
+
+      refreshAdvisorDropdown();
+      populateHistoryAdvisorFilter();
+    }
+
+    function refreshAdvisorDropdown() {
+      const select = document.getElementById("f_asesor");
+      const previousVal = select.value;
+      const search = (document.getElementById("advisorSearchInput").value || "").trim().toLowerCase();
+      const onlyMyTeam = document.getElementById("onlyMyTeamCheckbox").checked;
+
+      let html = `<option value="" class="bg-navy-900">-- Seleccionar asesor auditado --</option>`;
+
+      const supervisorsToShow = onlyMyTeam ? [appState.activeSupervisor] : SUPERVISORS_LIST;
+
+      supervisorsToShow.forEach((sup) => {
+        const agents = (appState.roster[sup] || []).filter(
+          (ag) => !search || ag.toLowerCase().includes(search) || sup.toLowerCase().includes(search)
+        );
+        if (agents.length > 0) {
+          html += `<optgroup label="Equipo: ${escapeHtml(sup)}" class="bg-navy-900 text-gold-400">`;
+          agents.forEach((ag) => {
+            html += `<option value="${escapeHtml(ag)}" data-team="${escapeHtml(sup)}" class="bg-navy-900 text-white">${escapeHtml(ag)}</option>`;
+          });
+          html += `</optgroup>`;
+        }
+      });
+
+      select.innerHTML = html;
+      if (previousVal) {
+        select.value = previousVal;
+      }
+      updateAdvisorTeamBadge();
+    }
+
+    function findTeamForAdvisor(advisorName) {
+      if (!advisorName) return null;
+      for (const sup of SUPERVISORS_LIST) {
+        if ((appState.roster[sup] || []).includes(advisorName)) {
+          return sup;
+        }
+      }
+      return null;
+    }
+
+    function updateAdvisorTeamBadge() {
+      const select = document.getElementById("f_asesor");
+      const infoEl = document.getElementById("advisorTeamInfo");
+      const val = select.value;
+      if (!val) {
+        infoEl.innerHTML = `Equipo asignado: <span class="text-slate-300">Seleccioná un asesor de la nómina</span>`;
+        return;
+      }
+      const team = findTeamForAdvisor(val) || "Sin equipo asignado";
+      infoEl.innerHTML = `Asesor: <span class="text-white font-semibold">${escapeHtml(val)}</span> · Supervisor de equipo: <span class="text-gold-400 font-medium">${escapeHtml(team)}</span>`;
+    }
+
+    function toggleQuickAddAdvisor() {
+      document.getElementById("quickAddAdvisorBox").classList.toggle("hidden");
+    }
+
+    function addCustomAdvisorToRoster() {
+      const input = document.getElementById("newAdvisorNameInput");
+      const name = input.value.trim();
+      if (!name) {
+        showToast("Escribí el nombre del asesor para agregarlo.", "warning");
+        return;
+      }
+      const sup = appState.activeSupervisor;
+      if (!appState.roster[sup]) appState.roster[sup] = [];
+      if (!appState.roster[sup].includes(name)) {
+        appState.roster[sup].push(name);
+        persistLocalSettings();
+      }
+      input.value = "";
+      document.getElementById("quickAddAdvisorBox").classList.add("hidden");
+      refreshAdvisorDropdown();
+      document.getElementById("f_asesor").value = name;
+      updateAdvisorTeamBadge();
+      populateHistoryAdvisorFilter();
+      showToast(`Asesor "${name}" agregado al equipo de ${sup}.`, "success");
+    }
+
+    function populateHistoryAdvisorFilter() {
+      const sel = document.getElementById("histFilterAdvisor");
+      const allAgents = new Set();
+      SUPERVISORS_LIST.forEach((s) => (appState.roster[s] || []).forEach((a) => allAgents.add(a)));
+      getAllMergedAudits().forEach((rec) => {
+        if (rec.asesor) allAgents.add(rec.asesor);
+      });
+      const sorted = Array.from(allAgents).sort((a, b) => a.localeCompare(b));
+      sel.innerHTML =
+        `<option value="ALL" class="bg-navy-900">Asesor: Todos</option>` +
+        sorted.map((a) => `<option value="${escapeHtml(a)}" class="bg-navy-900">${escapeHtml(a)}</option>`).join("");
+    }
+
+    function initTypificationsDropdown() {
+      const sel = document.getElementById("f_tipificacion");
+      sel.innerHTML =
+        `<option value="" class="bg-navy-900">-- Seleccionar tipificación --</option>` +
+        VALID_TYPIFICATIONS.map((t) => `<option value="${escapeHtml(t)}" class="bg-navy-900">${escapeHtml(t)}</option>`).join("");
+    }
+
+    function initTabs() {
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const target = btn.getAttribute("data-tab");
+          document.querySelectorAll(".tab-btn").forEach((b) => {
+            b.classList.remove("active", "border-gold-500", "text-gold-400", "font-semibold");
+            b.classList.add("border-transparent", "text-slate-400", "font-medium");
+          });
+          btn.classList.add("active", "border-gold-500", "text-gold-400", "font-semibold");
+          btn.classList.remove("border-transparent", "text-slate-400", "font-medium");
+
+          document.querySelectorAll(".tab-content").forEach((sec) => sec.classList.add("hidden"));
+          document.getElementById(`tab-${target}`).classList.remove("hidden");
+
+          if (target === "supervisores") renderSupervisorDashboard();
+          if (target === "historial") renderHistoryTable();
+        });
+      });
+    }
+
+    // =========================================================================
+    // 5. AUDIO PLAYER & TRANSCRIPCIÓN / EVALUACIÓN CON GOOGLE IA (GEMINI)
+    // =========================================================================
+    function initAudioHandlers() {
+      const dropZone = document.getElementById("audioDropZone");
+      const fileInput = document.getElementById("audioFileInput");
+      const playerWrapper = document.getElementById("audioPlayerWrapper");
+      const player = document.getElementById("audioPlayer");
+      const label = document.getElementById("loadedAudioLabel");
+
+      dropZone.addEventListener("click", () => fileInput.click());
+
+      dropZone.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        dropZone.classList.add("border-gold-500", "bg-gold-500/5");
+      });
+
+      dropZone.addEventListener("dragleave", () => {
+        dropZone.classList.remove("border-gold-500", "bg-gold-500/5");
+      });
+
+      dropZone.addEventListener("drop", (e) => {
+        e.preventDefault();
+        dropZone.classList.remove("border-gold-500", "bg-gold-500/5");
+        if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+          loadAudioFile(e.dataTransfer.files[0]);
+        }
+      });
+
+      fileInput.addEventListener("change", (e) => {
+        if (e.target.files && e.target.files[0]) {
+          loadAudioFile(e.target.files[0]);
+        }
+      });
+
+      function loadAudioFile(file) {
+        if (!file.type.startsWith("audio/") && !/\.(mp3|wav|ogg|m4a|webm)$/i.test(file.name)) {
+          showToast("Seleccioná un archivo de audio válido (MP3, WAV, OGG, M4A).", "warning");
+          return;
+        }
+        appState.selectedAudioFile = file;
+        label.textContent = `Audio cargado: ${file.name} (${(file.size / (1024 * 1024)).toFixed(2)} MB)`;
+        label.classList.remove("hidden");
+        player.src = URL.createObjectURL(file);
+        playerWrapper.classList.remove("hidden");
+        showToast("Audio listo para escuchar o transcribir con Google IA.", "info");
+      }
+    }
+
+    function setPlaybackRate(rate, btnEl) {
+      const player = document.getElementById("audioPlayer");
+      player.playbackRate = rate;
+      document.querySelectorAll(".speed-btn").forEach((b) => {
+        b.classList.remove("bg-gold-500", "text-abyss", "font-bold");
+        b.classList.add("bg-navy-700", "text-slate-300");
+      });
+      btnEl.classList.add("bg-gold-500", "text-abyss", "font-bold");
+      btnEl.classList.remove("bg-navy-700", "text-slate-300");
+    }
+
+    function appendTranscriptTag(tag) {
+      const ta = document.getElementById("transcriptTextarea");
+      const start = ta.selectionStart ?? ta.value.length;
+      const end = ta.selectionEnd ?? ta.value.length;
+      ta.value = ta.value.slice(0, start) + " " + tag + " " + ta.value.slice(end);
+      ta.focus();
+    }
+
+    function fileToBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result).split(",")[1] || "");
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function callGeminiWithFallback(parts, systemText, expectJson = false) {
+      const models = ["gemini-2.5-flash", "gemini-2.0-flash"];
+      let lastError = null;
+
+      for (const model of models) {
+        try {
+          const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(
+            appState.geminiApiKey
+          )}`;
+          const payload = {
+            systemInstruction: { parts: [{ text: systemText }] },
+            contents: [{ role: "user", parts }],
+            generationConfig: {
+              temperature: 0.2,
+              ...(expectJson ? { responseMimeType: "application/json" } : {})
+            }
+          };
+
+          const res = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          });
+
+          if (!res.ok) {
+            const errBody = await res.text();
+            throw new Error(`HTTP ${res.status}: ${errBody}`);
+          }
+
+          const data = await res.json();
+          const text = data.candidates?.[0]?.content?.parts?.[0]?.text || "";
+          if (!text) throw new Error("Respuesta vacía del modelo.");
+          return text;
+        } catch (err) {
+          lastError = err;
+        }
+      }
+      throw lastError || new Error("No se pudo conectar con Google IA.");
+    }
+
+    // BOTÓN 1: Transcribir Audio con Google IA
+    async function transcribeAudioWithAI() {
+      const statusEl = document.getElementById("aiEngineStatus");
+      const btn = document.getElementById("transcribeOnlyBtn");
+
+      if (!appState.selectedAudioFile) {
+        showToast("Adjuntá primero un archivo de audio para transcribir.", "warning");
+        return;
+      }
+
+      if (!appState.geminiApiKey) {
+        showToast("Configurá tu Gemini API Key arriba a la derecha para transcribir audios reales.", "warning");
+        openApiKeyModal();
+        return;
+      }
+
+      btn.disabled = true;
+      statusEl.textContent = "Transcribiendo audio...";
+
+      try {
+        const base64Audio = await fileToBase64(appState.selectedAudioFile);
+        const sysPrompt = `
+Sos un transcriptor profesional de llamadas comerciales de seguros y asistencias.
+Transcribí el audio completo en español separando cada intervención en líneas claras con "Asesor:" y "Cliente:".
+Usá exactamente [inaudible], [interrupción] o [dato no identificable] cuando algún tramo no se escuche con claridad.
+No agregues introducciones ni comentarios fuera de la transcripción.
+        `.trim();
+
+        const parts = [
+          { text: "Transcribí esta llamada comercial separando Asesor y Cliente." },
+          {
+            inlineData: {
+              mimeType: appState.selectedAudioFile.type || "audio/mp3",
+              data: base64Audio
+            }
+          }
+        ];
+
+        const transcriptText = await callGeminiWithFallback(parts, sysPrompt, false);
+        document.getElementById("transcriptTextarea").value = transcriptText.trim();
+        statusEl.textContent = "Transcripción lista";
+        showToast("Transcripción completada. Podés revisarla o editarla a mano.", "success");
+      } catch (err) {
+        console.error(err);
+        statusEl.textContent = "Error al transcribir";
+        showToast(`Error con Google IA: ${err.message}`, "error");
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    // BOTÓN 2: Autocompletar Grilla con IA (usa transcripción actual o audio directamente)
+    async function autofillGridWithAI() {
+      const statusEl = document.getElementById("aiEngineStatus");
+      const btn = document.getElementById("autofillGridBtn");
+      const transcriptText = document.getElementById("transcriptTextarea").value.trim();
+
+      if (!transcriptText && !appState.selectedAudioFile) {
+        showToast("Pegá una transcripción o adjuntá un audio antes de analizar.", "warning");
+        return;
+      }
+
+      if (!appState.geminiApiKey) {
+        // Si no hay API key, aplica análisis heurístico local para no bloquear al usuario
+        applyLocalHeuristicAnalysis(transcriptText);
+        showToast("Grilla completada con análisis local (cargá tu Gemini API Key para análisis completo con IA).", "info");
+        return;
+      }
+
+      btn.disabled = true;
+      statusEl.textContent = "Analizando calidad...";
+
+      try {
+        const sysPrompt = `
+Sos un auditor experto de calidad comercial de GsNx. Analizá la llamada y devolvé EXCLUSIVAMENTE un objeto JSON válido.
+Reglas de evaluación:
+1. "transcript": si se envió audio sin transcripción previa, incluí la transcripción diarizada ("Asesor:" / "Cliente:" usando [inaudible], [interrupción] o [dato no identificable]). Si ya se envió transcripción, devolvela limpia.
+2. "venta": "SI" solo si existe aceptación efectiva de la contratación; caso contrario "NO".
+3. "flow": "SI" o "NO". Evalúa si mostró utilidad práctica del producto, si hizo preguntas para conocer la realidad del cliente, preguntas con propósito y conexión.
+4. "obsFlow": explicación breve sobre utilidad del producto, preguntas de indagación y conexión.
+5. "frasesLegales":
+   - Si venta es "NO": devolver "NO APLICA".
+   - Si venta es "SI": "SI" o "NO". Verifica que se entiendan y validen por el cliente: (a) autorización para tratar datos personales y enviar póliza/información al mail, (b) pregunta de consentimiento para el alta de la cobertura y (c) aceptación de los débitos en su tarjeta. No exige literalidad, pero sí comprensión y validación del cliente.
+6. "obsLegal": detalle de validación o qué punto legal faltó validar.
+7. "malaExperiencia": elegir una de estas 3 opciones exactas:
+   - "No es mala experiencia" (venta ok o gestión correcta)
+   - "Venta engañosa" (algún aspecto mal informado: valores, coberturas, condiciones)
+   - "Venta impuesta" (sin validación ni aceptación clara del cliente para el alta)
+8. "tipificacion": elegir EXCLUSIVAMENTE una de estas categorías exactas (NUNCA usar categorías NO USAR): ${VALID_TYPIFICATIONS.join(", ")}.
+9. "tipifCorrecta": "SI" o "NO" (si la gestión amerita esa tipificación).
+10. "obsMejora": devolución comercial práctica para el vendedor extraída de la misma llamada, con tips accionables para convertir ventas, por ejemplo: "Cuando el cliente nos mencione X, podemos indicarle Y para tener más posibilidades de cerrar la venta".
+
+Formato JSON esperado:
+{
+  "transcript": "...",
+  "venta": "SI",
+  "flow": "SI",
+  "obsFlow": "...",
+  "frasesLegales": "SI",
+  "obsLegal": "...",
+  "malaExperiencia": "No es mala experiencia",
+  "tipificacion": "VENTA",
+  "tipifCorrecta": "SI",
+  "obsMejora": "..."
+}
+        `.trim();
+
+        const parts = [
+          {
+            text: transcriptText
+              ? `Analizá esta transcripción de llamada:\n\n${transcriptText}`
+              : "Transcribí y analizá este audio comercial según los criterios de calidad GsNx."
+          }
+        ];
+
+        if (!transcriptText && appState.selectedAudioFile) {
+          const base64Audio = await fileToBase64(appState.selectedAudioFile);
+          parts.push({
+            inlineData: {
+              mimeType: appState.selectedAudioFile.type || "audio/mp3",
+              data: base64Audio
+            }
+          });
+        }
+
+        const rawJson = await callGeminiWithFallback(parts, sysPrompt, true);
+        const parsed = JSON.parse(rawJson.replace(/^```json\s*/i, "").replace(/```$/i, "").trim());
+
+        if (parsed.transcript && !transcriptText) {
+          document.getElementById("transcriptTextarea").value = parsed.transcript;
+        }
+        fillGridFieldsFromObject(parsed);
+        statusEl.textContent = "Análisis completado";
+        showToast("Grilla autocompletada con Google IA. Revisá y editá lo que necesites.", "success");
+      } catch (err) {
+        console.error(err);
+        statusEl.textContent = "Error en análisis IA";
+        showToast(`Error analizando con Google IA: ${err.message}`, "error");
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function applyLocalHeuristicAnalysis(text) {
+      const src = text || "Asesor: Buen día, le presento nuestra asistencia integral.\nCliente: No me interesa por ahora, me parece caro.\nAsesor: Entendido, muchas gracias por atender.";
+      if (!text) {
+        document.getElementById("transcriptTextarea").value = src;
+      }
+      const lower = src.toLowerCase();
+      const isSale = /(acepto|sí,\s*quiero|dale,\s*avancemos|confirmo\s+el\s+alta)/i.test(lower) && !/no\s+me\s+interesa/i.test(lower);
+      const hasLegal = /(datos\s+personales|póliza|poliza|mail|correo)/i.test(lower) && /(débito|debito|tarjeta)/i.test(lower);
+      const isExpensive = /(caro|costoso|no\s+me\s+alcanza)/i.test(lower);
+
+      fillGridFieldsFromObject({
+        venta: isSale ? "SI" : "NO",
+        flow: /(utilidad|beneficio|familia|hogar|urgencia|\?)/i.test(lower) ? "SI" : "NO",
+        obsFlow: "Se observa presentación del producto; reforzar preguntas abiertas para conectar con la situación cotidiana del cliente.",
+        frasesLegales: isSale ? (hasLegal ? "SI" : "NO") : "NO APLICA",
+        obsLegal: isSale
+          ? (hasLegal ? "Cliente valida datos personales, envío de póliza por mail, alta y débito." : "Falta validar de forma clara datos personales/envío de póliza o aceptación del débito.")
+          : "No aplica por tratarse de una gestión sin venta.",
+        malaExperiencia: isSale && !hasLegal ? "Venta impuesta" : "No es mala experiencia",
+        tipificacion: isSale ? "VENTA" : (isExpensive ? "LE PARECE CARO" : "CLIENTE NEGATIVO"),
+        tipifCorrecta: "SI",
+        obsMejora: isSale
+          ? "Buen cierre comercial. Cuando el cliente consulte por el uso de la cobertura, podemos darle un ejemplo cotidiano inmediato para afianzar la permanencia."
+          : "Cuando el cliente nos mencione que le parece caro o que no lo necesita ahora, podemos indicarle el costo diario equivalente y un ejemplo práctico de uso inmediato para tener más posibilidades de cerrar la venta."
+      });
+    }
+
+    function fillGridFieldsFromObject(obj) {
+      if (obj.venta) document.getElementById("f_venta").value = obj.venta;
+      if (obj.flow) document.getElementById("f_flow").value = obj.flow;
+      if (obj.obsFlow !== undefined) document.getElementById("f_obsFlow").value = obj.obsFlow;
+      if (obj.frasesLegales) document.getElementById("f_frasesLegales").value = obj.frasesLegales;
+      if (obj.obsLegal !== undefined) document.getElementById("f_obsLegal").value = obj.obsLegal;
+      if (obj.malaExperiencia) document.getElementById("f_malaExperiencia").value = obj.malaExperiencia;
+      if (obj.tipificacion && VALID_TYPIFICATIONS.includes(obj.tipificacion)) {
+        document.getElementById("f_tipificacion").value = obj.tipificacion;
+      }
+      if (obj.tipifCorrecta) document.getElementById("f_tipifCorrecta").value = obj.tipifCorrecta;
+      if (obj.obsMejora !== undefined) document.getElementById("f_obsMejora").value = obj.obsMejora;
+      recalculateAuditScore();
+    }
+
+    // =========================================================================
+    // 6. CÁLCULO DINÁMICO DE PUNTAJE (100 PTS VENTA / 60 PTS NO VENTA)
+    // =========================================================================
+    function computeScoreBreakdown(data) {
+      const isNoSale = data.venta === "NO";
+      const ptsFlow = data.flow === "SI" ? 25 : 0;
+      const ptsLegal = isNoSale ? 0 : (data.frasesLegales === "SI" ? 40 : 0);
+      const ptsExp = data.malaExperiencia === "No es mala experiencia" ? 25 : 0;
+      const ptsTipif = data.tipifCorrecta === "SI" ? 10 : 0;
+
+      const maxPoints = isNoSale ? 60 : 100;
+      const earnedPoints = ptsFlow + ptsLegal + ptsExp + ptsTipif;
+      const percentage = maxPoints > 0 ? Math.round((earnedPoints / maxPoints) * 100) : 0;
+
+      return {
+        isNoSale,
+        ptsFlow,
+        ptsLegal,
+        ptsExp,
+        ptsTipif,
+        earnedPoints,
+        maxPoints,
+        percentage
+      };
+    }
+
+    function recalculateAuditScore() {
+      const formData = collectCurrentFormData();
+      const s = computeScoreBreakdown(formData);
+
+      document.getElementById("scoreEarnedDisplay").textContent = s.earnedPoints;
+      document.getElementById("scoreMaxDisplay").textContent = `/ ${s.maxPoints} pts`;
+      document.getElementById("scoreProgressBar").style.width = `${s.percentage}%`;
+
+      document.getElementById("ptsFlowDisplay").textContent = `${s.ptsFlow} / 25`;
+      document.getElementById("ptsExpDisplay").textContent = `${s.ptsExp} / 25`;
+      document.getElementById("ptsTipifDisplay").textContent = `${s.ptsTipif} / 10`;
+
+      const legalCard = document.getElementById("ptsLegalCard");
+      const legalHint = document.getElementById("legalWeightHint");
+      if (s.isNoSale) {
+        document.getElementById("scoreScaleBadge").textContent = "Escala 60 pts (No Venta)";
+        document.getElementById("scoreSubtitleText").textContent = "No Venta: Flow (25) + Mala Experiencia (25) + Tipificación (10) · Legales no suma";
+        document.getElementById("ptsLegalDisplay").textContent = "N/A";
+        legalCard.classList.add("opacity-50");
+        legalHint.textContent = "(No cuenta en No Venta)";
+      } else {
+        document.getElementById("scoreScaleBadge").textContent = "Escala 100 pts (Venta)";
+        document.getElementById("scoreSubtitleText").textContent = "Flow (25) + Frases Legales (40) + Mala Experiencia (25) + Tipificación (10)";
+        document.getElementById("ptsLegalDisplay").textContent = `${s.ptsLegal} / 40`;
+        legalCard.classList.remove("opacity-50");
+        legalHint.textContent = "(40 pts en Venta)";
+      }
+
+      const tagEl = document.getElementById("scoreStatusTag");
+      const hasCritical = formData.malaExperiencia === "Venta engañosa" || formData.malaExperiencia === "Venta impuesta";
+      if (!formData.venta && !formData.flow && !formData.malaExperiencia && !formData.tipifCorrecta) {
+        tagEl.textContent = "Sin evaluar";
+        tagEl.className = "ml-2 text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300";
+      } else if (hasCritical) {
+        tagEl.textContent = "Crítico · Mala Exp.";
+        tagEl.className = "ml-2 text-xs font-semibold px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-300 border border-rose-500/40";
+      } else if (s.percentage >= 85) {
+        tagEl.textContent = "Excelente";
+        tagEl.className = "ml-2 text-xs font-semibold px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/40";
+      } else if (s.percentage >= 60) {
+        tagEl.textContent = "Aceptable";
+        tagEl.className = "ml-2 text-xs font-semibold px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-500/40";
+      } else {
+        tagEl.textContent = "A mejorar";
+        tagEl.className = "ml-2 text-xs font-semibold px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-300 border border-rose-500/40";
+      }
+    }
+
+    function collectCurrentFormData() {
+      const advisor = document.getElementById("f_asesor").value;
+      return {
+        supervisor: document.getElementById("f_supervisor").value || appState.activeSupervisor,
+        asesor: advisor,
+        equipoSupervisor: findTeamForAdvisor(advisor) || "",
+        telefono: document.getElementById("f_telefono").value.trim(),
+        venta: document.getElementById("f_venta").value,
+        flow: document.getElementById("f_flow").value,
+        obsFlow: document.getElementById("f_obsFlow").value.trim(),
+        frasesLegales: document.getElementById("f_frasesLegales").value,
+        obsLegal: document.getElementById("f_obsLegal").value.trim(),
+        malaExperiencia: document.getElementById("f_malaExperiencia").value,
+        tipificacion: document.getElementById("f_tipificacion").value,
+        tipifCorrecta: document.getElementById("f_tipifCorrecta").value,
+        obsMejora: document.getElementById("f_obsMejora").value.trim(),
+        transcript: document.getElementById("transcriptTextarea").value.trim()
+      };
+    }
+
+    // =========================================================================
+    // 7. GUARDADO Y SINCRONIZACIÓN CON FIRESTORE
+    // =========================================================================
+    async function saveAuditToFirestore() {
+      const btn = document.getElementById("saveAuditBtn");
+      btn.disabled = true;
+
+      try {
+        const data = collectCurrentFormData();
+        const scoreInfo = computeScoreBreakdown(data);
+        const now = new Date();
+        const fechaFormateada = now.toLocaleDateString("es-AR", {
+          day: "2-digit",
+          month: "2-digit",
+          year: "numeric"
+        });
+        const horaFormateada = now.toLocaleTimeString("es-AR", {
+          hour: "2-digit",
+          minute: "2-digit"
+        });
+
+        const record = {
+          ...data,
+          earnedPoints: scoreInfo.earnedPoints,
+          maxPoints: scoreInfo.maxPoints,
+          scorePercentage: scoreInfo.percentage,
+          fecha: fechaFormateada,
+          hora: horaFormateada,
+          createdAt: now.toISOString()
+        };
+
+        let savedToCloud = false;
+        if (window.__gsnxFirestore) {
+          const res = await window.__gsnxFirestore.saveAudit(record);
+          savedToCloud = res.ok;
+          if (res.ok) {
+            record.id = res.id;
+          }
+        }
+
+        if (!savedToCloud) {
+          record.id = "local_" + Date.now();
+          appState.localAudits.unshift(record);
+          persistLocalAudits();
+          refreshAllViews();
+          showToast("Guardado en respaldo local (revisá las reglas de Firestore para sincronizar en la nube).", "warning");
+        } else {
+          showToast(`Auditoría guardada en Firestore (${scoreInfo.earnedPoints}/${scoreInfo.maxPoints} pts).`, "success");
+        }
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    window.syncFirestoreAudits = function (docs) {
+      appState.remoteAudits = docs || [];
+      refreshAllViews();
+    };
+
+    function getAllMergedAudits() {
+      const map = new Map();
+      appState.localAudits.forEach((item) => map.set(item.id, item));
+      appState.remoteAudits.forEach((item) => map.set(item.id, item));
+      return Array.from(map.values()).sort((a, b) =>
+        String(b.createdAt || "").localeCompare(String(a.createdAt || ""))
+      );
+    }
+
+    async function deleteAuditRecord(id, isRemote) {
+      if (isRemote && window.__gsnxFirestore) {
+        const ok = await window.__gsnxFirestore.removeAudit(id);
+        if (ok) {
+          showToast("Registro eliminado de Firestore.", "info");
+          return;
+        }
+      }
+      appState.localAudits = appState.localAudits.filter((a) => a.id !== id);
+      appState.remoteAudits = appState.remoteAudits.filter((a) => a.id !== id);
+      persistLocalAudits();
+      refreshAllViews();
+      showToast("Registro eliminado.", "info");
+    }
+
+    function refreshAllViews() {
+      const total = getAllMergedAudits().length;
+      document.getElementById("historyCountPill").textContent = total;
+      populateHistoryAdvisorFilter();
+      renderSupervisorDashboard();
+      renderHistoryTable();
+    }
+
+    // =========================================================================
+    // 8. EXPORTACIÓN PARA ENVIAR AL VENDEDOR (MODAL, WHATSAPP/TEAMS, PNG, PDF)
+    // =========================================================================
+    function openVendorExportModal(customRecord = null) {
+      const rec = customRecord || (() => {
+        const d = collectCurrentFormData();
+        const s = computeScoreBreakdown(d);
+        return {
+          ...d,
+          earnedPoints: s.earnedPoints,
+          maxPoints: s.maxPoints,
+          fecha: new Date().toLocaleDateString("es-AR")
+        };
+      })();
+
+      appState.activeExportRecord = rec;
+
+      document.getElementById("expAdvisorName").textContent = rec.asesor || "Asesor sin seleccionar";
+      document.getElementById("expMetaLine").textContent = `Supervisor: ${rec.supervisor || "-"} · Teléfono: ${rec.telefono || "No informado"} · Fecha: ${rec.fecha || "-"}`;
+      document.getElementById("expScoreValue").textContent = `${rec.earnedPoints ?? 0} / ${rec.maxPoints ?? 100} pts`;
+
+      document.getElementById("expVentaVal").textContent = rec.venta || "Sin definir";
+      document.getElementById("expFlowVal").textContent = rec.flow ? `${rec.flow} (${rec.flow === "SI" ? "25" : "0"}/25)` : "-";
+
+      if (rec.venta === "NO") {
+        document.getElementById("expLegalTitle").textContent = "Frases Legales";
+        document.getElementById("expLegalVal").textContent = "No aplica (No Venta)";
+      } else {
+        document.getElementById("expLegalTitle").textContent = "Frases Legales (40 pts)";
+        document.getElementById("expLegalVal").textContent = rec.frasesLegales
+          ? `${rec.frasesLegales} (${rec.frasesLegales === "SI" ? "40" : "0"}/40)`
+          : "-";
+      }
+
+      document.getElementById("expExpTipifVal").textContent = `${rec.malaExperiencia || "-"} · Tipif: ${rec.tipifCorrecta || "-"}`;
+
+      document.getElementById("expObsFlow").textContent = rec.obsFlow || "Sin observaciones registradas.";
+      document.getElementById("expObsLegal").textContent = rec.obsLegal || "Sin observaciones legales registradas.";
+      document.getElementById("expObsMejora").textContent = rec.obsMejora || "Sin puntos de mejora cargados.";
+
+      document.getElementById("vendorExportModal").classList.remove("hidden");
+    }
+
+    function closeVendorExportModal() {
+      document.getElementById("vendorExportModal").classList.add("hidden");
+    }
+
+    function copyVendorFeedbackText() {
+      const r = appState.activeExportRecord;
+      if (!r) return;
+      const lines = [
+        `*DEVOLUCIÓN DE CALIDAD GsNx*`,
+        `• *Asesor:* ${r.asesor || "Sin especificar"}`,
+        `• *Supervisor:* ${r.supervisor || "-"}`,
+        `• *Fecha:* ${r.fecha || "-"} | *Tel:* ${r.telefono || "-"}`,
+        `• *Resultado Venta:* ${r.venta || "-"} | *Tipificación:* ${r.tipificacion || "-"} (${r.tipifCorrecta || "-"})`,
+        `• *Puntaje Final:* ${r.earnedPoints ?? 0} / ${r.maxPoints ?? 100} pts`,
+        ``,
+        `*1. Flow (${r.flow || "-"}):* ${r.obsFlow || "Sin observaciones."}`,
+        `*2. Frases Legales (${r.venta === "NO" ? "No aplica" : (r.frasesLegales || "-")}):* ${r.obsLegal || "Sin observaciones."}`,
+        `*3. Experiencia:* ${r.malaExperiencia || "-"}`,
+        ``,
+        `*Puntos de Mejora y Tips Comerciales:*`,
+        `${r.obsMejora || "Sin comentarios adicionales."}`
+      ];
+
+      const ta = document.createElement("textarea");
+      ta.value = lines.join("\n");
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand("copy");
+        showToast("Devolución copiada al portapapeles. Pegala directo en WhatsApp o Teams.", "success");
+      } catch (e) {
+        showToast("No se pudo copiar automáticamente.", "error");
+      } finally {
+        ta.remove();
+      }
+    }
+
+    function downloadVendorSummaryPng() {
+      const r = appState.activeExportRecord;
+      if (!r) return;
+
+      const canvas = document.createElement("canvas");
+      canvas.width = 960;
+      canvas.height = 640;
+      const ctx = canvas.getContext("2d");
+
+      // Fondo azul marino ejecutivo
+      ctx.fillStyle = "#0B132B";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.strokeStyle = "#F5B700";
+      ctx.lineWidth = 3;
+      ctx.strokeRect(20, 20, canvas.width - 40, canvas.height - 40);
+
+      ctx.fillStyle = "#F5B700";
+      ctx.font = "bold 18px Inter, sans-serif";
+      ctx.fillText("CALIDAD INTERNO GsNx — DEVOLUCIÓN DE MONITOREO", 48, 65);
+
+      ctx.fillStyle = "#FFFFFF";
+      ctx.font = "bold 28px Inter, sans-serif";
+      ctx.fillText(r.asesor || "Asesor Auditado", 48, 108);
+
+      ctx.fillStyle = "#94A3B8";
+      ctx.font = "16px Inter, sans-serif";
+      ctx.fillText(`Supervisor: ${r.supervisor || "-"}  |  Tel: ${r.telefono || "-"}  |  Fecha: ${r.fecha || "-"}`, 48, 138);
+
+      // Caja de puntaje
+      ctx.fillStyle = "#111D3B";
+      ctx.fillRect(710, 48, 202, 86);
+      ctx.strokeStyle = "#F5B700";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(710, 48, 202, 86);
+
+      ctx.fillStyle = "#94A3B8";
+      ctx.font = "13px Inter, sans-serif";
+      ctx.fillText("PUNTAJE FINAL", 735, 76);
+
+      ctx.fillStyle = "#FFD166";
+      ctx.font = "bold 28px monospace";
+      ctx.fillText(`${r.earnedPoints ?? 0}/${r.maxPoints ?? 100}`, 735, 114);
+
+      // Bloques resumen
+      ctx.fillStyle = "#E2E8F0";
+      ctx.font = "bold 16px Inter, sans-serif";
+      ctx.fillText(
+        `Venta: ${r.venta || "-"}   ·   Flow: ${r.flow || "-"}   ·   Legales: ${r.venta === "NO" ? "N/A" : (r.frasesLegales || "-")}   ·   Exp: ${r.malaExperiencia || "-"}`,
+        48,
+        185
+      );
+
+      function drawWrappedBlock(title, text, startY, titleColor) {
+        ctx.fillStyle = titleColor;
+        ctx.font = "bold 15px Inter, sans-serif";
+        ctx.fillText(title, 48, startY);
+
+        ctx.fillStyle = "#CBD5E1";
+        ctx.font = "14px Inter, sans-serif";
+        const words = String(text || "Sin observaciones.").split(/\s+/);
+        let line = "";
+        let y = startY + 24;
+        for (const w of words) {
+          const test = line + w + " ";
+          if (ctx.measureText(test).width > 860) {
+            ctx.fillText(line, 48, y);
+            line = w + " ";
+            y += 20;
+            if (y > startY + 88) break;
+          } else {
+            line = test;
+          }
+        }
+        if (y <= startY + 88) ctx.fillText(line, 48, y);
+      }
+
+      drawWrappedBlock("Observaciones de Flow:", r.obsFlow, 230, "#FFD166");
+      drawWrappedBlock("Observación Frase Legal:", r.obsLegal, 345, "#FFD166");
+      drawWrappedBlock("Observaciones y Puntos de Mejora Comercial:", r.obsMejora, 465, "#6EE7B7");
+
+      const link = document.createElement("a");
+      link.download = `devolucion_${(r.asesor || "asesor").replace(/\s+/g, "_")}.png`;
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+      showToast("Tarjeta PNG descargada para enviar al vendedor.", "success");
+    }
+
+    // =========================================================================
+    // 9. TABLERO DE SUPERVISORES Y TABLA DE HISTORIAL
+    // =========================================================================
+    function renderSupervisorDashboard() {
+      const audits = getAllMergedAudits();
+      const quota = Math.max(1, Number(appState.supervisorQuota) || 20);
+      const cardsGrid = document.getElementById("supervisorCardsGrid");
+      const tbody = document.getElementById("supervisorTableBody");
+
+      const stats = SUPERVISORS_LIST.map((sup) => {
+        const myAudits = audits.filter((a) => a.supervisor === sup);
+        const count = myAudits.length;
+        const salesCount = myAudits.filter((a) => a.venta === "SI").length;
+        const avgPct = count > 0
+          ? Math.round(myAudits.reduce((sum, a) => sum + (Number(a.scorePercentage) || 0), 0) / count)
+          : 0;
+        const quotaPct = Math.min(100, Math.round((count / quota) * 100));
+        const bonus = count >= quota ? 25 : 0;
+        const mgmtPoints = count * 10 + bonus;
+        const rosterCount = (appState.roster[sup] || []).length;
+
+        return { sup, count, salesCount, avgPct, quotaPct, bonus, mgmtPoints, rosterCount };
+      }).sort((a, b) => b.mgmtPoints - a.mgmtPoints || b.count - a.count);
+
+      cardsGrid.innerHTML = stats
+        .map((st, idx) => {
+          const rankIcon = idx === 0 ? "🥇" : idx === 1 ? "🥈" : idx === 2 ? "🥉" : `#${idx + 1}`;
+          return `
+            <div class="rounded-2xl bg-navy-900/95 border ${idx === 0 ? "border-gold-500/60 gold-ring" : "border-navy-700"} p-4 flex flex-col justify-between gap-3">
+              <div class="space-y-1">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-mono font-bold text-gold-400">${rankIcon}</span>
+                  <span class="text-xs font-mono px-2.5 py-0.5 rounded-full bg-gold-500/15 text-gold-300 font-bold">
+                    ${st.mgmtPoints} pts
+                  </span>
+                </div>
+                <h3 class="text-sm font-bold text-white truncate" title="${escapeHtml(st.sup)}">${escapeHtml(st.sup)}</h3>
+                <p class="text-xs text-slate-400">
+                  Monitoreos: <span class="text-white font-mono font-bold">${st.count}</span> / ${quota}
+                  ${st.bonus > 0 ? '<span class="text-emerald-400 text-[11px] ml-1">(+25 meta)</span>' : ""}
+                </p>
+              </div>
+
+              <div class="space-y-1.5">
+                <div class="w-full h-2 rounded-full bg-navy-800 overflow-hidden">
+                  <div class="h-full bg-gradient-to-r from-gold-500 to-emerald-400 transition-all duration-300" style="width: ${st.quotaPct}%"></div>
+                </div>
+                <div class="flex justify-between text-[11px] font-mono text-slate-400">
+                  <span>Meta: ${st.quotaPct}%</span>
+                  <span>Calidad prom: ${st.avgPct}%</span>
+                </div>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+
+      tbody.innerHTML = stats
+        .map(
+          (st, idx) => `
+          <tr class="hover:bg-navy-800/60 transition">
+            <td class="py-3 px-4 font-mono font-bold text-gold-400">#${idx + 1}</td>
+            <td class="py-3 px-4 font-semibold text-white">${escapeHtml(st.sup)}</td>
+            <td class="py-3 px-4 font-mono text-slate-300">${st.rosterCount} asesores</td>
+            <td class="py-3 px-4 font-mono font-bold text-white">${st.count} / ${quota}</td>
+            <td class="py-3 px-4 font-mono">${st.quotaPct}%</td>
+            <td class="py-3 px-4 font-mono text-emerald-300">${st.salesCount}</td>
+            <td class="py-3 px-4 font-mono text-gold-300">${st.avgPct}%</td>
+            <td class="py-3 px-4 font-mono font-bold text-emerald-400">${st.mgmtPoints} pts</td>
+          </tr>
+        `
+        )
+        .join("");
+    }
+
+    function updateSupervisorQuota(val) {
+      appState.supervisorQuota = Math.max(1, Number(val) || 20);
+      persistLocalSettings();
+      renderSupervisorDashboard();
+    }
+
+    function renderHistoryTable() {
+      const tbody = document.getElementById("historyTableBody");
+      const supF = document.getElementById("histFilterSupervisor").value;
+      const advF = document.getElementById("histFilterAdvisor").value;
+      const ventaF = document.getElementById("histFilterVenta").value;
+      const expF = document.getElementById("histFilterExp").value;
+      const textF = (document.getElementById("histFilterText").value || "").trim().toLowerCase();
+
+      const filtered = getAllMergedAudits().filter((rec) => {
+        if (supF !== "ALL" && rec.supervisor !== supF) return false;
+        if (advF !== "ALL" && rec.asesor !== advF) return false;
+        if (ventaF !== "ALL" && rec.venta !== ventaF) return false;
+        if (expF !== "ALL" && rec.malaExperiencia !== expF) return false;
+        if (textF) {
+          const blob = `${rec.supervisor} ${rec.asesor} ${rec.telefono} ${rec.tipificacion} ${rec.obsMejora}`.toLowerCase();
+          if (!blob.includes(textF)) return false;
+        }
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="9" class="py-8 text-center text-slate-400">
+              No se encontraron auditorías con los filtros seleccionados.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = filtered
+        .map((rec) => {
+          const expClass =
+            rec.malaExperiencia === "Venta engañosa" || rec.malaExperiencia === "Venta impuesta"
+              ? "bg-rose-500/20 text-rose-300 border-rose-500/40"
+              : "bg-emerald-500/15 text-emerald-300 border-emerald-500/30";
+
+          return `
+            <tr class="hover:bg-navy-800/60 transition">
+              <td class="py-2.5 px-3 font-mono whitespace-nowrap">${escapeHtml(rec.fecha || "-")} <span class="text-slate-400">${escapeHtml(rec.hora || "")}</span></td>
+              <td class="py-2.5 px-3 text-slate-200 whitespace-nowrap">${escapeHtml(rec.supervisor || "-")}</td>
+              <td class="py-2.5 px-3 font-semibold text-white whitespace-nowrap">${escapeHtml(rec.asesor || "-")}</td>
+              <td class="py-2.5 px-3 font-mono">${escapeHtml(rec.telefono || "-")}</td>
+              <td class="py-2.5 px-3 font-mono font-bold ${rec.venta === "SI" ? "text-emerald-300" : "text-slate-300"}">${escapeHtml(rec.venta || "-")}</td>
+              <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-md border text-[11px] ${expClass}">${escapeHtml(rec.malaExperiencia || "-")}</span></td>
+              <td class="py-2.5 px-3 font-mono text-gold-300">${escapeHtml(rec.tipificacion || "-")}</td>
+              <td class="py-2.5 px-3 font-mono font-bold text-white whitespace-nowrap">${rec.earnedPoints ?? 0} / ${rec.maxPoints ?? 100}</td>
+              <td class="py-2.5 px-3 whitespace-nowrap flex items-center gap-1.5">
+                <button type="button" onclick="reopenAuditInEditor('${rec.id}')" class="px-2.5 py-1 rounded-lg bg-navy-700 hover:bg-navy-600 text-gold-300 border border-gold-500/30 text-[11px]">
+                  Abrir
+                </button>
+                <button type="button" onclick="exportSavedAuditForVendor('${rec.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/30 text-[11px]">
+                  Vendedor
+                </button>
+                <button type="button" onclick="deleteAuditRecord('${rec.id}', ${Boolean(rec._fromFirestore)})" class="px-2 py-1 rounded-lg bg-rose-950/70 hover:bg-rose-900 text-rose-300 text-[11px]" title="Eliminar">
+                  &times;
+                </button>
+              </td>
+            </tr>
+          `;
+        })
+        .join("");
+    }
+
+    function reopenAuditInEditor(id) {
+      const rec = getAllMergedAudits().find((a) => a.id === id);
+      if (!rec) return;
+
+      if (rec.supervisor) {
+        document.getElementById("f_supervisor").value = rec.supervisor;
+      }
+      if (rec.asesor) {
+        document.getElementById("onlyMyTeamCheckbox").checked = false;
+        refreshAdvisorDropdown();
+        document.getElementById("f_asesor").value = rec.asesor;
+        updateAdvisorTeamBadge();
+      }
+      document.getElementById("f_telefono").value = rec.telefono || "";
+      document.getElementById("transcriptTextarea").value = rec.transcript || "";
+      fillGridFieldsFromObject(rec);
+
+      document.querySelector('.tab-btn[data-tab="auditoria"]').click();
+      showToast("Auditoría cargada en el editor.", "info");
+    }
+
+    function exportSavedAuditForVendor(id) {
+      const rec = getAllMergedAudits().find((a) => a.id === id);
+      if (!rec) return;
+      openVendorExportModal(rec);
+    }
+
+    function exportAllAuditsCsv() {
+      const audits = getAllMergedAudits();
+      if (audits.length === 0) {
+        showToast("No hay registros para exportar.", "warning");
+        return;
+      }
+
+      const headers = [
+        "Fecha",
+        "Hora",
+        "Supervisor",
+        "Asesor Auditado",
+        "Equipo Supervisor",
+        "Telefono",
+        "Venta",
+        "Flow",
+        "Observaciones Flow",
+        "Frases Legales",
+        "Observacion Frase Legal",
+        "Mala Experiencia",
+        "Tipificacion",
+        "Tipifico Correctamente",
+        "Observaciones y Puntos de Mejora",
+        "Puntaje Obtenido",
+        "Puntaje Maximo"
+      ];
+
+      const csvEsc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+      const rows = audits.map((r) =>
+        [
+          r.fecha,
+          r.hora,
+          r.supervisor,
+          r.asesor,
+          r.equipoSupervisor,
+          r.telefono,
+          r.venta,
+          r.flow,
+          r.obsFlow,
+          r.frasesLegales,
+          r.obsLegal,
+          r.malaExperiencia,
+          r.tipificacion,
+          r.tipifCorrecta,
+          r.obsMejora,
+          r.earnedPoints,
+          r.maxPoints
+        ]
+          .map(csvEsc)
+          .join(",")
+      );
+
+      const csv = "\uFEFF" + [headers.map(csvEsc).join(","), ...rows].join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `calidad_gsnx_monitoreos_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Reporte CSV descargado.", "success");
+    }
+
+    // =========================================================================
+    // 10. CASOS DEMO Y MODAL DE API KEY
+    // =========================================================================
+    function loadDemoScenario(type) {
+      if (type === "venta_ok") {
+        document.getElementById("f_telefono").value = "351 5892341";
+        document.getElementById("transcriptTextarea").value =
+          "Asesor: Buen día, ¿cómo anda? Quería consultarle si hoy cuenta con asistencia médica o de hogar ante cualquier imprevisto diario.\n" +
+          "Cliente: La verdad que no, justo la semana pasada tuve un problema de plomería y me salió carísimo.\n" +
+          "Asesor: Por eso mismo esta cobertura le resuelve urgencias las 24 horas por $11.500 mensuales. ¿Le parece bien que demos de alta la cobertura?\n" +
+          "Cliente: Sí, dale, me sirve muchísimo, acepto el alta.\n" +
+          "Asesor: Perfecto. ¿Nos autorizás a tratar tus datos personales, enviarte a tu mail la póliza y cualquier información relacionada con esta contratación, y confirmás el débito mensual en tu tarjeta?\n" +
+          "Cliente: Sí, autorizo todo y confirmo el débito en mi tarjeta.";
+
+        fillGridFieldsFromObject({
+          venta: "SI",
+          flow: "SI",
+          obsFlow: "Indagó sobre la realidad del cliente, detectó una necesidad concreta (urgencia de plomería) y conectó la utilidad práctica del servicio.",
+          frasesLegales: "SI",
+          obsLegal: "Cliente valida autorización de datos personales, envío de póliza por mail, consentimiento del alta y aceptación del débito en tarjeta.",
+          malaExperiencia: "No es mala experiencia",
+          tipificacion: "VENTA",
+          tipifCorrecta: "SI",
+          obsMejora: "Excelente detección de necesidad y cierre normativo completo. Cuando el cliente mencione un gasto reciente imprevisto, podemos seguir reforzando el ahorro inmediato frente al valor mensual."
+        });
+      } else if (type === "venta_enganosa") {
+        document.getElementById("f_telefono").value = "11 49201188";
+        document.getElementById("transcriptTextarea").value =
+          "Asesor: Hola, te activo un beneficio sin cargo adicional de tu tarjeta, quedate tranquilo.\n" +
+          "Cliente: ¿Seguro que no tiene costo? [interrupción]\n" +
+          "Asesor: Sí, ya queda cargado, gracias por atender.";
+
+        fillGridFieldsFromObject({
+          venta: "SI",
+          flow: "NO",
+          obsFlow: "No indagó ni explicó utilidad real; presentó el producto omitiendo el valor.",
+          frasesLegales: "NO",
+          obsLegal: "No solicita consentimiento válido para el alta, ni débito en tarjeta, ni autorización de datos y envío de póliza por mail.",
+          malaExperiencia: "Venta engañosa",
+          tipificacion: "LLAMADO AGENDADO",
+          tipifCorrecta: "NO",
+          obsMejora: "Cuando el cliente pregunte si tiene costo, debemos informar con total claridad el valor mensual y solicitar consentimiento expreso del alta y del débito antes de cargar cualquier gestión."
+        });
+      } else {
+        document.getElementById("f_telefono").value = "351 4409981";
+        document.getElementById("transcriptTextarea").value =
+          "Asesor: Buenas tardes, le presento nuestra cobertura integral por $15.800 al mes.\n" +
+          "Cliente: No, hoy se me hace muy caro, estoy ajustado con los gastos.\n" +
+          "Asesor: Entiendo perfectamente, muchas gracias por su tiempo.";
+
+        fillGridFieldsFromObject({
+          venta: "NO",
+          flow: "SI",
+          obsFlow: "Mantuvo trato cordial y presentó la propuesta, aunque faltó explorar una alternativa antes del cierre.",
+          frasesLegales: "NO APLICA",
+          obsLegal: "No aplica por tratarse de una gestión sin venta.",
+          malaExperiencia: "No es mala experiencia",
+          tipificacion: "LE PARECE CARO",
+          tipifCorrecta: "SI",
+          obsMejora: "Cuando el cliente nos mencione que le parece caro o que está ajustado, podemos indicarle el costo diario equivalente y remarcar un beneficio de ahorro inmediato para tener más posibilidades de cerrar la venta."
+        });
+      }
+      showToast("Escenario de prueba cargado.", "info");
+    }
+
+    function resetAuditForm() {
+      document.getElementById("f_telefono").value = "";
+      document.getElementById("f_asesor").value = "";
+      document.getElementById("f_venta").value = "";
+      document.getElementById("f_flow").value = "";
+      document.getElementById("f_obsFlow").value = "";
+      document.getElementById("f_frasesLegales").value = "";
+      document.getElementById("f_obsLegal").value = "";
+      document.getElementById("f_malaExperiencia").value = "";
+      document.getElementById("f_tipificacion").value = "";
+      document.getElementById("f_tipifCorrecta").value = "";
+      document.getElementById("f_obsMejora").value = "";
+      document.getElementById("transcriptTextarea").value = "";
+      updateAdvisorTeamBadge();
+      recalculateAuditScore();
+      showToast("Formulario reiniciado.", "info");
+    }
+
+    function openApiKeyModal() {
+      document.getElementById("geminiKeyInput").value = appState.geminiApiKey || "";
+      document.getElementById("apiKeyModal").classList.remove("hidden");
+    }
+
+    function closeApiKeyModal() {
+      document.getElementById("apiKeyModal").classList.add("hidden");
+    }
+
+    function saveGeminiApiKey() {
+      appState.geminiApiKey = document.getElementById("geminiKeyInput").value.trim();
+      persistLocalSettings();
+      updateApiKeyBadge();
+      closeApiKeyModal();
+      showToast(
+        appState.geminiApiKey ? "Google IA Key guardada correctamente." : "Google IA Key eliminada.",
+        "success"
+      );
+    }
+
+    function updateApiKeyBadge() {
+      const lbl = document.getElementById("apiKeyStatusLabel");
+      lbl.textContent = appState.geminiApiKey ? "Google IA: Activa" : "Google IA Key";
+    }
+
+    // =========================================================================
+    // 11. PERSISTENCIA LOCAL DE CONFIGURACIÓN Y RESPALDO
+    // =========================================================================
+    function persistLocalSettings() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.ACTIVE_SUP, appState.activeSupervisor);
+        localStorage.setItem(STORAGE_KEYS.GEMINI_KEY, appState.geminiApiKey || "");
+        localStorage.setItem(STORAGE_KEYS.SUP_QUOTA, String(appState.supervisorQuota));
+        localStorage.setItem(STORAGE_KEYS.CUSTOM_ROSTER, JSON.stringify(appState.roster));
+      } catch (e) {
+        console.warn("No se pudo guardar en localStorage:", e);
+      }
+    }
+
+    function persistLocalAudits() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.LOCAL_AUDITS, JSON.stringify(appState.localAudits));
+      } catch (e) {
+        console.warn("No se pudo guardar auditorías locales:", e);
+      }
+    }
+
+    function loadSavedState() {
+      try {
+        const sup = localStorage.getItem(STORAGE_KEYS.ACTIVE_SUP);
+        if (sup && SUPERVISORS_LIST.includes(sup)) appState.activeSupervisor = sup;
+
+        appState.geminiApiKey = localStorage.getItem(STORAGE_KEYS.GEMINI_KEY) || "";
+        const q = localStorage.getItem(STORAGE_KEYS.SUP_QUOTA);
+        if (q) appState.supervisorQuota = Number(q) || 20;
+
+        const savedRoster = localStorage.getItem(STORAGE_KEYS.CUSTOM_ROSTER);
+        if (savedRoster) {
+          const parsedRoster = JSON.parse(savedRoster);
+          if (parsedRoster && typeof parsedRoster === "object") {
+            appState.roster = parsedRoster;
+          }
+        }
+
+        const savedAudits = localStorage.getItem(STORAGE_KEYS.LOCAL_AUDITS);
+        if (savedAudits) {
+          appState.localAudits = JSON.parse(savedAudits) || [];
+        }
+      } catch (e) {
+        console.warn("Error leyendo estado local:", e);
+      }
+    }
+
+    // Arranque
+    window.addEventListener("DOMContentLoaded", () => {
+      loadSavedState();
+      initSupervisorsAndRoster();
+      initTypificationsDropdown();
+      initTabs();
+      initAudioHandlers();
+
+      document.getElementById("openApiKeyModalBtn").addEventListener("click", openApiKeyModal);
+      document.getElementById("supervisorQuotaInput").value = appState.supervisorQuota;
+
+      updateApiKeyBadge();
+      recalculateAuditScore();
+      refreshAllViews();
+    });
+  </script>
+</body>
+</html>
